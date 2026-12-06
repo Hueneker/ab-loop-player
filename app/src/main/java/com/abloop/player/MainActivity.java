@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
                 fullCallback = callback;
                 root.addView(view, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                setImmersive(true);
+                setFullscreenBars(true);
             }
 
             @Override
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
                 fullView = null;
                 if (fullCallback != null) fullCallback.onCustomViewHidden();
                 fullCallback = null;
-                setImmersive(false);
+                setFullscreenBars(false);
             }
         });
 
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
         else web.loadUrl("file:///android_asset/index.html");
     }
 
-    private void setImmersive(boolean on) {
+    private void setFullscreenBars(boolean on) {
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
