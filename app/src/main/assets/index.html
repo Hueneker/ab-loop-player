@@ -539,7 +539,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
       <button class="nb" data-bd="1">+1</button><button class="nb" data-bd="5">+5</button>
     </div>
     <div class="presets" id="mPre"></div>
-    <p class="mhint">프리셋을 길게 누르면 지금 BPM·박자로 저장돼요</p>
+    <p class="mhint">프리셋을 길게 누르면 지금 BPM으로 저장돼요</p>
   </div>
 </section>
 <div class="mpopscrim" id="mPopScrim"></div>
@@ -633,7 +633,7 @@ function renderDots(cur){
   pill.style.width=`calc(${w}% - 6px)`;pill.style.left=`calc(${Math.max(cur,0)*w}% + 3px)`;pill.textContent=Math.max(cur,0)+1;
 }
 function renderPre(){
-  $('mPre').innerHTML=M.pre.map((p,i)=>`<button class="pre${p.bpm===M.bpm&&p.beat===M.beat?' on':''}" data-i="${i}">${p.bpm}<small>${p.beat} ♩</small></button>`).join('');
+  $('mPre').innerHTML=M.pre.map((p,i)=>`<button class="pre${p.bpm===M.bpm?' on':''}" data-i="${i}">${p.bpm}<small>BPM</small></button>`).join('');
 }
 
 /* ---------- sound: Web Audio, scheduled ahead on the audio clock (sample-accurate) ---------- */
@@ -692,9 +692,9 @@ $('mRange').oninput=e=>setBpm(Number(e.target.value));
 
 let pressT=null,longDone=false;
 $('mPre').addEventListener('pointerdown',e=>{const b=e.target.closest('.pre');if(!b)return;longDone=false;
-  pressT=setTimeout(()=>{longDone=true;M.pre[b.dataset.i]={bpm:Math.round(M.bpm),beat:M.beat};store('pre',M.pre);renderPre();try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}} ,600)});
+  pressT=setTimeout(()=>{longDone=true;M.pre[b.dataset.i]={bpm:Math.round(M.bpm)};store('pre',M.pre);renderPre();try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}} ,600)});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('mPre').addEventListener(ev,()=>clearTimeout(pressT)));
-$('mPre').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b||longDone)return;const p=M.pre[b.dataset.i];setBeat(p.beat);setBpm(p.bpm)});
+$('mPre').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b||longDone)return;setBpm(M.pre[b.dataset.i].bpm)});   // tempo only: the chosen beat stays
 $('mPre').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- dropdown menus anchored to their button ---------- */
