@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
+        s.setTextZoom(100);                        // ignore the phone's system font-size setting
 
         web.setWebViewClient(new WebViewClient() {
             @Override
