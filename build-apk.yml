@@ -1,0 +1,59 @@
+# Builds the APK on GitHub's servers every time you push (or press "Run workflow"),
+# then puts it on the repository's Releases page, where anyone can download it without logging in.
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # First run only: create the app's signing key and keep it in the repo,
+      # so every later APK installs over the previous one as an update.
+      - name: Create signing key (first run)
+        run: |
+          if [ ! -f app/abloop.keystore ]; then
+            keytool -genkeypair -keystore app/abloop.keystore -alias abloop -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass abloop2026 -keypass abloop2026 -dname "CN=AB Loop Player, C=KR"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add app/abloop.keystore
+            git commit -m "Add app signing key [skip ci]"
+            git push
+          fi
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk ABLoopPlayer.apk
+
+      - name: Publish to Releases (public download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 구간반복 플레이어 v1.0.${{ github.run_number }}
+          body: |
+            안드로이드 폰에서 아래 ABLoopPlayer.apk 를 눌러 받은 뒤 설치하세요.
+            처음 설치할 때 "출처를 알 수 없는 앱 설치"를 허용해야 할 수 있어요.
+          files: ABLoopPlayer.apk
+          make_latest: true
