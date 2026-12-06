@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">#FF141415</item>
+        <item name="android:colorAccent">@color/mint</item>
+    </style>
+    <color name="bg">#FF232324</color>
+    <color name="mint">#FF62D8B4</color>
+</resources>
