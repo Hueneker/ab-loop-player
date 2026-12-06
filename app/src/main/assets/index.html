@@ -227,7 +227,7 @@ const clamp=x=>Math.min(Math.max(0,x),T.dur||x);
 const play=()=>{if(T)T.el.play().catch(()=>{})};
 
 /* ---------- files → tracks ---------- */
-const openPick=()=>file.click();
+const openPick=()=>window.fsOpen?window.fsOpen():file.click();
 $('openBig').onclick=openPick;$('openSmall').onclick=openPick;
 file.onchange=()=>{addFiles([...file.files]);file.value=''};
 document.addEventListener('dragover',e=>e.preventDefault());
@@ -431,7 +431,7 @@ if('mediaSession' in navigator){
   h('previoustrack',()=>go(-1,true));h('nexttrack',()=>go(1,true));
 }
 
-window.ABP={cur:()=>T,tracks,addFiles,select,renderList,toast,sheet,closeSheet};
+window.ABP={pickSystem:()=>file.click(),cur:()=>T,tracks,addFiles,select,renderList,toast,sheet,closeSheet};
 applySpeed(recall('speed',1));showTrack();renderList();
 }
 </script>
@@ -918,6 +918,153 @@ async function run(mode){
   }finally{
     busy=false;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
   }
+}
+}
+</script>
+
+
+<!-- ===================== built-in file browser (Android app) ===================== -->
+<style>
+.fsv{position:fixed;inset:0;z-index:16;background:var(--bg);display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.fsv.on{display:flex}
+.fstop{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#1c1c1e}
+.fstop .back{display:flex;align-items:center;gap:2px;height:44px;padding:0 10px 0 4px;color:var(--mint);font-weight:700;font-size:15px;border-radius:12px}
+.fstop h2{flex:1;margin:0;font-size:17px;text-align:center}
+.fstop .sys{height:40px;padding:0 12px;border-radius:10px;background:#2c2c2f;font-size:13px;color:#cfcfd3}
+.fssearch{flex:none;padding:8px 12px;background:#1c1c1e}
+.fssearch input{width:100%;height:42px;border-radius:12px;border:0;background:#2c2c2f;color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.fssearch input::placeholder{color:#7d7d84}
+.fshead{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#2b2b2d;color:var(--mute);font-size:14px}
+.fslist{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.fsrow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 14px 8px 16px;border-bottom:1px solid #1a1a1b;text-align:left;color:var(--ink)}
+.fsrow:active{background:#2c2c2f}
+.fsrow svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--mint);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fsrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fsrow .tx b{font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsrow .tx span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsrow.up .tx b{font-size:15px;color:#d6d6da}
+.fsrow.sel{background:#1d2e29}
+.ck{width:44px;height:44px;flex:none;display:grid;place-items:center;margin-right:-8px}
+.ck i{width:26px;height:26px;border:2px solid #6a6a70;border-radius:4px;display:grid;place-items:center}
+.fsrow.sel .ck i{background:var(--mint);border-color:var(--mint)}
+.fsrow.sel .ck i::after{content:"";width:12px;height:7px;border-left:3px solid #111;border-bottom:3px solid #111;transform:rotate(-45deg) translate(1px,-1px)}
+.fsempty{padding:40px 24px;text-align:center;color:var(--mute);line-height:1.6}
+.fsempty button{margin-top:14px;height:48px;padding:0 22px;border-radius:12px;background:var(--mint);color:#111;font-weight:800}
+.fsbar{flex:none;display:none;align-items:center;gap:10px;padding:10px 12px;background:#1c1c1e;border-top:1px solid #333}
+.fsbar.on{display:flex}
+.fsbar span{flex:1;color:#cfcfd3;font-size:14px}
+.fsbar button{height:46px;padding:0 16px;border-radius:12px;background:#2c2c2f;font-weight:700;font-size:14px}
+.fsbar button.go{background:var(--mint);color:#111}
+</style>
+<section class="fsv" id="fsv" aria-label="파일 목록">
+  <div class="fstop">
+    <button class="back" id="fsBack"><svg class="i" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>구간반복</button>
+    <h2>파일 목록</h2>
+    <button class="sys" id="fsSys">다른 위치</button>
+  </div>
+  <div class="fssearch"><input id="fsQ" type="search" placeholder="파일 이름 검색" autocomplete="off"></div>
+  <div class="fshead"><span id="fsCount">항목 0개</span><span id="fsSort"></span></div>
+  <div class="fslist" id="fsList"></div>
+  <div class="fsbar" id="fsBar"><span id="fsSelN">0개 선택</span><button id="fsClr">해제</button><button class="go" id="fsAdd">재생목록에 추가</button></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=window.ABP,FS=window.AndroidFS;
+if(FS){
+let all=[],dir=null,sel=new Set(),loaded=false;
+try{dir=localStorage.getItem('fs.dir')}catch(e){}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dur=ms=>{if(!ms)return'';const s=Math.round(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+const dirOf=p=>p.slice(0,p.lastIndexOf('/'));
+const rootName=r=>r==='/storage/emulated/0'?'내장 저장소':r.startsWith('/storage/')?'SD카드 '+r.slice(9):r;
+const rootOf=p=>{const m=p.match(/^\/storage\/emulated\/\d+|^\/storage\/[^/]+/);return m?m[0]:'/'};
+const label=d=>{const r=rootOf(d+'/');return '/'+rootName(r)+d.slice(r.length)};
+const IC={dir:'<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 11h18"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  a:'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  v:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'};
+
+function load(){
+  if(!FS.hasPermission()){render();return}
+  try{all=JSON.parse(FS.listMedia()).filter(f=>f.path)}catch(e){all=[]}
+  loaded=true;
+  const roots=[...new Set(all.map(f=>rootOf(f.path)))];
+  if(!dir||!all.some(f=>(f.path+'/').startsWith(dir+'/')))dir=roots.length===1?roots[0]:'';
+  render();
+}
+function open(){$('fsv').classList.add('on');if(!loaded)load();else render()}
+function close(){$('fsv').classList.remove('on')}
+function go(d){dir=d;try{localStorage.setItem('fs.dir',d)}catch(e){}$('fsList').scrollTop=0;render()}
+window.onFsPermission=g=>{if(g)load();else{render();P.toast('권한이 없으면 "다른 위치"로 직접 골라 주세요')}};
+
+function render(){
+  const L=$('fsList');
+  if(!FS.hasPermission()){
+    $('fsCount').textContent='';
+    L.innerHTML='<div class="fsempty">폰에 있는 음원·동영상을 폴더별로 보여드려요.<br>파일 접근을 허용해 주세요.<br><button id="fsPerm">음악·동영상 접근 허용</button></div>';
+    $('fsPerm').onclick=()=>FS.requestPermission();return;
+  }
+  const q=$('fsQ').value.trim().toLowerCase();
+  let rows='',n=0;
+  if(q){
+    const hit=all.filter(f=>f.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    n=hit.length;rows=hit.map(f=>fileRow(f,true)).join('');
+  }else if(dir===''){
+    const roots=[...new Set(all.map(f=>rootOf(f.path)))].sort();
+    n=roots.length;rows=roots.map(r=>folderRow(r,rootName(r),all.filter(f=>f.path.startsWith(r+'/')).length)).join('');
+  }else{
+    const roots=[...new Set(all.map(f=>rootOf(f.path)))];
+    const parent=roots.includes(dir)?(roots.length>1?'':null):dirOf(dir);
+    rows+=`<button class="fsrow up" data-dir="${esc(parent??'')}" ${parent===null?'disabled style="opacity:.55"':''}>${IC.up}<span class="tx"><b>${esc(label(dir))}</b></span></button>`;
+    const sub=new Map(),files=[];
+    for(const f of all){
+      if(!f.path.startsWith(dir+'/'))continue;
+      const rest=f.path.slice(dir.length+1),i=rest.indexOf('/');
+      if(i<0)files.push(f);else{const k=rest.slice(0,i);sub.set(k,(sub.get(k)||0)+1)}
+    }
+    const fold=[...sub].sort((a,b)=>a[0].localeCompare(b[0],'ko'));
+    files.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    n=fold.length+files.length;
+    rows+=fold.map(([k,c])=>folderRow(dir+'/'+k,k,c)).join('')+files.map(f=>fileRow(f,false)).join('');
+  }
+  $('fsCount').textContent='항목 '+n+'개';
+  L.innerHTML=rows||'<div class="fsempty">'+(q?'검색 결과가 없어요':'음원·동영상이 없어요')+'</div>';
+  bar();
+}
+const folderRow=(d,name,c)=>`<button class="fsrow" data-dir="${esc(d)}">${IC.dir}<span class="tx"><b>${esc(name)}</b><span>${c}개</span></span></button>`;
+const key=f=>f.k+f.id;
+const fileRow=(f,showDir)=>`<div class="fsrow${sel.has(key(f))?' sel':''}" role="button" data-f="${key(f)}">${IC[f.k]}<span class="tx"><b>${esc(f.name)}</b><span>${esc([dur(f.dur),size(f.size),showDir?label(dirOf(f.path)):''].filter(Boolean).join(' · '))}</span></span><span class="ck" data-ck="${key(f)}" role="checkbox" aria-label="선택"><i></i></span></div>`;
+function bar(){$('fsBar').classList.toggle('on',sel.size>0);$('fsSelN').textContent=sel.size+'개 선택'}
+
+$('fsList').onclick=e=>{
+  const ck=e.target.closest('[data-ck]');
+  if(ck){const k=ck.dataset.ck;sel.has(k)?sel.delete(k):sel.add(k);ck.closest('.fsrow').classList.toggle('sel',sel.has(k));bar();return}
+  const d=e.target.closest('[data-dir]');if(d&&!d.disabled){go(d.dataset.dir);return}
+  const r=e.target.closest('[data-f]');if(r){const f=all.find(x=>key(x)===r.dataset.f);if(f)add([f],true)}
+};
+$('fsQ').oninput=render;
+$('fsClr').onclick=()=>{sel.clear();render()};
+$('fsAdd').onclick=()=>add(all.filter(f=>sel.has(key(f))),false);
+$('fsBack').onclick=close;
+$('fsSys').onclick=()=>{close();P.pickSystem()};
+
+async function add(list,playNow){
+  if(!list.length)return;
+  P.toast(list.length>1?list.length+'개 불러오는 중…':'불러오는 중…');
+  const files=[];
+  for(const f of list){
+    try{const b=await (await fetch('/media/'+f.k+'/'+f.id)).blob();files.push(new File([b],f.name,{type:f.mime||b.type}))}
+    catch(e){P.toast(f.name+' 열기 실패')}
+  }
+  if(!files.length)return;
+  const first=P.tracks.length;P.addFiles(files);
+  sel.clear();close();
+  if(P.tracks.length>first)P.select(first,playNow);
+}
+window.fsOpen=open;
 }
 }
 </script>
