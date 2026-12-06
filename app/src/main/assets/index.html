@@ -758,6 +758,15 @@ if(recall('view','player')==='metro')show('metro');
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
 </div>
+<div class="sheet dsheet" id="shDrumSaved" role="dialog" aria-label="저장된 드럼 분리">
+  <div class="grab"></div>
+  <div class="sh"><h3>드럼 분리 결과</h3><button class="x" data-close>×</button></div>
+  <p class="lead" id="dsInfo">이 곡의 분리 결과가 폰에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
+  <div class="dch">
+    <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
+  </div>
+  <p class="dnote">"드럼" 버튼은 짧게 누르면 켜기/끄기, 길게 누르면 이 창이 열려요.</p>
+</div>
 <div class="sepov" id="sepOv" role="alertdialog" aria-label="드럼 분리 진행">
   <div class="sepbox">
     <h3 id="sTitle">드럼 분리 중</h3>
@@ -778,17 +787,35 @@ let range='all',busy=false,cancelled=false,engine=null;
 /* entry button in the tool row */
 const tb=document.createElement('button');tb.className='tool';tb.id='drumBtn';
 tb.innerHTML='<svg class="i"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 2 4 3 8 3s8-1 8-3V8M9 3l3 5M15 3l-3 5"/></svg>드럼';
+let longFired=false,lpT=null;
+tb.addEventListener('pointerdown',()=>{longFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{const t=P.cur();if(t&&t.stems){longFired=true;openSaved(t)}},600)});
+['pointerup','pointerleave','pointercancel'].forEach(e=>tb.addEventListener(e,()=>clearTimeout(lpT)));
+tb.addEventListener('contextmenu',e=>e.preventDefault());
+function openSaved(t){
+  const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
+  $('dsInfo').textContent='이 곡의 분리 결과가 폰에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  P.sheet('shDrumSaved');
+}
 const tools=document.querySelector('.tools');tools.insertBefore(tb,$('metroBtn'));
 tools.style.gridTemplateColumns=`repeat(${tools.children.length},minmax(0,1fr))`;
 tb.onclick=()=>{
   const t=P.cur();
   if(!t){P.toast('먼저 곡을 열어 주세요');return}
   if(!IN_APP){P.toast('드럼 분리는 안드로이드 앱에서만 돼요');return}
+  if(longFired){longFired=false;return}
   if(t.stems){setDrums(t,!t.stems.on);return}
   P.sheet('shDrum');
 };
 document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{P.closeSheet();run(b.dataset.mode)});
 $('shDrum').querySelector('[data-close]').onclick=()=>P.closeSheet();
+$('shDrumSaved').querySelector('[data-close]').onclick=()=>P.closeSheet();
+$('dsDel').onclick=async()=>{
+  const t=P.cur();P.closeSheet();if(!t||!t.stems)return;
+  const s=t.stems;s.st.pause();try{s.src.disconnect();s.mg.disconnect()}catch(e){}URL.revokeObjectURL(s.st.src);
+  t.stems=null;t.el.muted=false;drumLabel();
+  try{await store.del(t.key)}catch(e){}
+  P.toast('분리 결과를 삭제했어요');
+};
 $('sCancel').onclick=()=>{cancelled=true;$('sMsg').textContent='취소하는 중…'};
 
 const show=(title,pct,msg)=>{if(title)$('sTitle').textContent=title;if(pct!=null){$('sBar').style.width=pct+'%';$('sPct').textContent=Math.floor(pct)+'%'}if(msg!=null)$('sMsg').textContent=msg};
@@ -887,6 +914,18 @@ function wav(L,R,sr){
    channels and the drum button only changes the drums' gain (short fade). The original
    element stays the time master (loop, speed, video) and is muted; the stem player follows it. */
 let actx=null;
+/* ---------- saved stems: kept on the phone (IndexedDB) per song, until the user deletes them ---------- */
+const store={db:null,
+  open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('abloop-stems',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const tx=db.transaction('s',mode),q=fn(tx.objectStore('s'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)})},
+  get(k){return this.run('readonly',s=>s.get(k))},
+  put(k,v){return this.run('readwrite',s=>s.put(v,k))},
+  del(k){return this.run('readwrite',s=>s.delete(k))}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+async function restore(t){
+  t._checked=true;
+  try{const b=await store.get(t.key);if(b&&!t.stems&&P.tracks.includes(t)){attachStems(t,b,true);if(t===P.cur())P.toast('저장된 드럼 분리를 적용했어요')}}catch(e){}
+}
 function wav4(a,b,c,d,sr){
   const n=a.length,ch=4,ba=ch*2,buf=new ArrayBuffer(68+n*ba),v=new DataView(buf);
   const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
@@ -899,7 +938,8 @@ function wav4(a,b,c,d,sr){
   for(let i=0,j=0;i<n;i++,j+=4){pcm[j]=q(a[i]);pcm[j+1]=q(b[i]);pcm[j+2]=q(c[i]);pcm[j+3]=q(d[i])}
   return new Blob([buf],{type:'audio/wav'});
 }
-function attachStems(t,blob){
+function attachStems(t,blob,fromStore){
+  if(!fromStore)store.put(t.key,blob).catch(()=>P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요'));
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}
   actx.resume();
   const st=new Audio(URL.createObjectURL(blob));st.preload='auto';
@@ -909,7 +949,7 @@ function attachStems(t,blob){
   g.forEach((x,i)=>{sp.connect(x,i);x.connect(mg,0,i%2)});
   mg.connect(actx.destination);
   const m=t.el;
-  t.stems={st,drum:[g[2],g[3]],on:true};
+  t.stems={st,drum:[g[2],g[3]],on:true,size:blob.size,src,mg};
   const rate=()=>{st.playbackRate=m.playbackRate;st.preservesPitch=m.preservesPitch;st.webkitPreservesPitch=m.preservesPitch};
   const align=()=>{st.currentTime=m.currentTime};
   m.addEventListener('play',()=>{if(!t.stems)return;actx.resume();rate();align();st.play().catch(()=>{})});
@@ -921,7 +961,7 @@ function attachStems(t,blob){
 }
 /* keep the stem player on the original's clock */
 setInterval(()=>{
-  for(const t of P.tracks){const s=t.stems;if(!s)continue;const m=t.el,a=s.st;
+  for(const t of P.tracks){if(!t._checked&&IN_APP)restore(t);const s=t.stems;if(!s)continue;const m=t.el,a=s.st;
     if(m.paused||m.seeking){if(!a.paused&&m.paused)a.pause();continue}
     if(a.paused)a.play().catch(()=>{});
     if(a.seeking)continue;
