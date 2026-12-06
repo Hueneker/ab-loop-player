@@ -80,7 +80,7 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 </div>
 
 <style>
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid #111;border-bottom:2px solid #111;background:#29292b}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid #111;border-bottom:2px solid #111;background:#29292b}
 .tool{height:clamp(58px,8.5vh,74px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#cfcfd3;font-size:clamp(13px,3.8vw,16px)}
 .tool svg.i{width:26px;height:26px}
 .tool:active{background:#333}
@@ -90,6 +90,7 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stro
   <button class="tool" id="openSmall"><svg class="i"><path d="M3 6h6l2 2h10v11H3z"/></svg>열기</button>
   <button class="tool" id="spdBtn"><svg class="i"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg><span id="spdLbl">x1.00</span></button>
   <button class="tool" id="saveSeg"><svg class="i"><path d="M6 3h9v18l-4.5-3.5L6 21zM18 4v6M15 7h6"/></svg>저장</button>
+  <button class="tool" id="metroBtn"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
   <button class="tool" id="listBtn"><svg class="i"><path d="M8 4h11v16l-5.5-4L8 20zM5 7v15"/></svg>목록</button>
 </div>
 
@@ -552,7 +553,7 @@ const openMenu=()=>{drawer.classList.add('on');dscrim.classList.add('on')};
 const closeMenu=()=>{drawer.classList.remove('on');dscrim.classList.remove('on')};
 const mb=document.createElement('button');mb.className='menuBtn';mb.id='menuBtn';mb.setAttribute('aria-label','메뉴');
 mb.innerHTML='<svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-$('stage').appendChild(mb);mb.onclick=openMenu;$('mMenu').onclick=openMenu;dscrim.onclick=closeMenu;
+$('stage').appendChild(mb);mb.onclick=openMenu;$('metroBtn').onclick=()=>show('metro');$('mMenu').onclick=openMenu;dscrim.onclick=closeMenu;
 function show(v){
   $('metro').classList.toggle('on',v==='metro');
   document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
