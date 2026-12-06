@@ -103,7 +103,8 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .k small{color:#cfcfd3;font-size:clamp(13px,3.8vw,16px)}
 .k.gray{color:#bdbdc2}
 .k svg.i{width:clamp(30px,8vw,38px);height:clamp(30px,8vw,38px)}
-.k .no{position:relative}
+.k .no{position:relative;display:block;line-height:0}
+.r1 .k{gap:6px}
 .k .no::after{content:"";position:absolute;inset:-4px;border:2.5px solid var(--red);border-radius:50%;background:linear-gradient(45deg,transparent 46%,var(--red) 46%,var(--red) 54%,transparent 54%)}
 .k.set small{color:var(--mint);font-weight:700}
 .k.dim{opacity:.35}
@@ -114,10 +115,10 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 </style>
 <div class="pad">
   <div class="r r1">
-    <button class="k" id="aX" aria-label="시작 취소"><span class="no"><svg class="i"><path d="M4 18c0-7 5-11 12-11h2M14 3l4 4-4 4"/></svg></span><small>시작 취소</small></button>
-    <button class="k" id="aBtn" aria-label="시작"><svg class="i"><path d="M4 18c0-7 5-11 12-11h2M14 3l4 4-4 4"/></svg><small id="aLbl">시작</small></button>
-    <button class="k flip" id="bBtn" aria-label="끝"><svg class="i"><path d="M4 18c0-7 5-11 12-11h2M14 3l4 4-4 4"/></svg><small id="bLbl">끝</small></button>
-    <button class="k flip" id="bX" aria-label="끝 취소"><span class="no"><svg class="i"><path d="M4 18c0-7 5-11 12-11h2M14 3l4 4-4 4"/></svg></span><small>끝 취소</small></button>
+    <button class="k" id="aX" aria-label="시작 취소"><span class="no"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg></span><small>시작 취소</small></button>
+    <button class="k" id="aBtn" aria-label="시작"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg><small id="aLbl">시작</small></button>
+    <button class="k flip" id="bBtn" aria-label="끝"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg><small id="bLbl">끝</small></button>
+    <button class="k flip" id="bX" aria-label="끝 취소"><span class="no"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg></span><small>끝 취소</small></button>
   </div>
   <div class="r">
     <button class="k gray" id="prevBtn" aria-label="이전 곡"><svg class="i"><path d="M6 5v14M19 5l-10 7 10 7z" fill="currentColor"/></svg></button>
@@ -453,7 +454,7 @@ applySpeed(recall('speed',1));showTrack();renderList();
 <div class="dscrim" id="dscrim"></div>
 <nav class="drawer" id="drawer" aria-label="메뉴">
   <h3>메뉴</h3>
-  <button class="navi on" data-view="player"><svg class="i"><path d="M4 18c0-7 5-11 12-11h2M14 3l4 4-4 4"/></svg>구간반복 플레이어</button>
+  <button class="navi on" data-view="player"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg>구간반복 플레이어</button>
   <button class="navi m" data-view="metro"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
 </nav>
 
