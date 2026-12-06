@@ -13,6 +13,7 @@ import org.json.JSONObject;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,6 +41,12 @@ public class MainActivity extends Activity {
 
     private static final int PICK_FILES = 1001;
     private static final int PERM_MEDIA = 1002;
+    private static final int PERM_NOTIFY = 1003;
+
+    // so the playback notification's buttons can reach the page
+    private static MainActivity current;
+    private static boolean serviceOn = false;
+    private boolean askedNotify = false;
     // The page is served from this https address (from the APK's assets) instead of file://,
     // so it can send the headers that let the AI engine use several CPU cores.
     private static final String HOST = "appassets.androidplatform.net";
@@ -147,6 +154,8 @@ public class MainActivity extends Activity {
         });
 
         web.addJavascriptInterface(new FsBridge(), "AndroidFS");
+        web.addJavascriptInterface(new PlayerBridge(), "AndroidPlayer");
+        current = this;
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(HOME);
@@ -303,8 +312,50 @@ public class MainActivity extends Activity {
     // Playback keeps going when the screen turns off or another app is opened,
     // so the WebView is deliberately not paused in onPause().
 
+    // ---------- background playback (see PlaybackService) ----------
+
+    private class PlayerBridge {
+        @JavascriptInterface
+        public void setPlaying(boolean playing, String title) {
+            runOnUiThread(() -> updateService(playing, title));
+        }
+    }
+
+    private void updateService(boolean playing, String title) {
+        if (!playing && !serviceOn) return;
+        if (playing && Build.VERSION.SDK_INT >= 33 && !askedNotify
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            askedNotify = true;
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, PERM_NOTIFY);
+        }
+        Intent i = new Intent(this, PlaybackService.class)
+                .setAction(PlaybackService.ACTION_UPDATE)
+                .putExtra(PlaybackService.EXTRA_TITLE, title)
+                .putExtra(PlaybackService.EXTRA_PLAYING, playing);
+        try {
+            if (!serviceOn) startForegroundService(i); else startService(i);
+            serviceOn = true;
+        } catch (Exception ignored) { }
+    }
+
+    static void toggleFromNotification() {
+        MainActivity a = current;
+        if (a != null && a.web != null)
+            a.runOnUiThread(() -> a.web.evaluateJavascript("window.appToggle&&window.appToggle()", null));
+    }
+
+    static void pauseFromNotification() {
+        serviceOn = false;
+        MainActivity a = current;
+        if (a != null && a.web != null)
+            a.runOnUiThread(() -> a.web.evaluateJavascript(
+                    "window.ABP&&window.ABP.tracks.forEach(t=>t.el.pause());window.metroOn&&window.metroOn()&&window.metroStop()", null));
+    }
+
     @Override
     protected void onDestroy() {
+        if (current == this) current = null;
+        if (serviceOn) { stopService(new Intent(this, PlaybackService.class)); serviceOn = false; }
         if (web != null) {
             web.destroy();
             web = null;
