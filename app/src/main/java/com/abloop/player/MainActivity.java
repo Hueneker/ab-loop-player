@@ -13,10 +13,15 @@ import android.view.WindowInsetsController;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Wraps the A-B loop player page (assets/index.html) in a full-screen WebView.
@@ -26,6 +31,10 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
 
     private static final int PICK_FILES = 1001;
+    // The page is served from this https address (from the APK's assets) instead of file://,
+    // so it can send the headers that let the AI engine use several CPU cores.
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/index.html";
 
     private WebView web;
     private FrameLayout root;
@@ -60,9 +69,28 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if ("file".equals(u.getScheme())) return false;
+                if (HOST.equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!"https".equals(u.getScheme()) || !HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.equals("/")) path = "/index.html";
+                Map<String, String> h = new HashMap<>();
+                h.put("Cross-Origin-Opener-Policy", "same-origin");
+                h.put("Cross-Origin-Embedder-Policy", "credentialless");
+                h.put("Cross-Origin-Resource-Policy", "same-origin");
+                h.put("Cache-Control", "no-cache");
+                try {
+                    InputStream in = getAssets().open(path.substring(1));
+                    return new WebResourceResponse(mime(path), null, 200, "OK", h, in);
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, null);
+                }
             }
         });
 
@@ -109,7 +137,19 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/index.html");
+        else web.loadUrl(HOME);
+    }
+
+    private static String mime(String path) {
+        String p = path.toLowerCase();
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "text/javascript";
+        if (p.endsWith(".wasm")) return "application/wasm";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        return "application/octet-stream";
     }
 
     private void setFullscreenBars(boolean on) {
