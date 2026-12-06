@@ -10,6 +10,12 @@ on:
 permissions:
   contents: write
 
+# If several commits land close together, cancel the older builds so only the newest
+# one publishes (otherwise a slower, older build can end up marked as the latest APK).
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
