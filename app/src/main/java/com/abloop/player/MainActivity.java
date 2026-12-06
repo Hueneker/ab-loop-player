@@ -1,7 +1,15 @@
 package com.abloop.player;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.ClipData;
+import android.content.ContentUris;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -31,6 +39,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
 
     private static final int PICK_FILES = 1001;
+    private static final int PERM_MEDIA = 1002;
     // The page is served from this https address (from the APK's assets) instead of file://,
     // so it can send the headers that let the AI engine use several CPU cores.
     private static final String HOST = "appassets.androidplatform.net";
@@ -81,6 +90,7 @@ public class MainActivity extends Activity {
                 String path = u.getPath();
                 if (path == null || path.equals("/")) path = "/index.html";
                 Map<String, String> h = new HashMap<>();
+                if (path.startsWith("/media/")) return serveMedia(path, h);
                 h.put("Cross-Origin-Opener-Policy", "same-origin");
                 h.put("Cross-Origin-Embedder-Policy", "credentialless");
                 h.put("Cross-Origin-Resource-Policy", "same-origin");
@@ -136,8 +146,86 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.addJavascriptInterface(new FsBridge(), "AndroidFS");
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(HOME);
+    }
+
+    // ---------- built-in file browser ----------
+
+    private String[] mediaPerms() {
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            return new String[]{"android.permission.READ_MEDIA_AUDIO", "android.permission.READ_MEDIA_VIDEO"};
+        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+    }
+
+    private boolean hasMediaPerm() {
+        for (String p : mediaPerms())
+            if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) return true;
+        return false;
+    }
+
+    /** Streams a music/video file found by the file browser: /media/a/<id> or /media/v/<id> */
+    private WebResourceResponse serveMedia(String path, Map<String, String> h) {
+        try {
+            String[] p = path.split("/");
+            boolean audio = "a".equals(p[2]);
+            long id = Long.parseLong(p[3]);
+            Uri uri = ContentUris.withAppendedId(audio
+                    ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    : MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+            String type = getContentResolver().getType(uri);
+            InputStream in = getContentResolver().openInputStream(uri);
+            return new WebResourceResponse(type != null ? type : "application/octet-stream", null, 200, "OK", h, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, null);
+        }
+    }
+
+    private void listInto(JSONArray out, Uri collection, String kind) {
+        String[] cols = {"_id", "_display_name", "_data", "_size", "duration", "mime_type", "date_modified"};
+        try (Cursor c = getContentResolver().query(collection, cols, null, null, null)) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                JSONObject o = new JSONObject();
+                o.put("id", c.getLong(0));
+                o.put("k", kind);
+                o.put("name", c.getString(1));
+                o.put("path", c.getString(2));
+                o.put("size", c.getLong(3));
+                o.put("dur", c.getLong(4));
+                o.put("mime", c.getString(5));
+                o.put("mod", c.getLong(6));
+                out.put(o);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private class FsBridge {
+        @JavascriptInterface
+        public boolean hasPermission() { return hasMediaPerm(); }
+
+        @JavascriptInterface
+        public void requestPermission() {
+            runOnUiThread(() -> requestPermissions(mediaPerms(), PERM_MEDIA));
+        }
+
+        @JavascriptInterface
+        public String listMedia() {
+            JSONArray out = new JSONArray();
+            if (!hasMediaPerm()) return out.toString();
+            listInto(out, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "a");
+            listInto(out, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "v");
+            return out.toString();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == PERM_MEDIA && web != null)
+            web.evaluateJavascript("window.onFsPermission&&window.onFsPermission(" + hasMediaPerm() + ")", null);
     }
 
     private static String mime(String path) {
