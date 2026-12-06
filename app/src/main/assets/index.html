@@ -963,7 +963,7 @@ async function run(mode){
     <button class="sys" id="fsSys">다른 위치</button>
   </div>
   <div class="fssearch"><input id="fsQ" type="search" placeholder="파일 이름 검색" autocomplete="off"></div>
-  <div class="fshead"><span id="fsCount">항목 0개</span><span id="fsSort"></span></div>
+  <div class="fshead"><span id="fsCount">항목 0개</span><span id="fsSort">최신순</span></div>
   <div class="fslist" id="fsList"></div>
   <div class="fsbar" id="fsBar"><span id="fsSelN">0개 선택</span><button id="fsClr">해제</button><button class="go" id="fsAdd">재생목록에 추가</button></div>
 </section>
@@ -1010,7 +1010,7 @@ function render(){
   const q=$('fsQ').value.trim().toLowerCase();
   let rows='',n=0;
   if(q){
-    const hit=all.filter(f=>f.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    const hit=all.filter(f=>f.name.toLowerCase().includes(q)).sort((a,b)=>b.mod-a.mod);
     n=hit.length;rows=hit.map(f=>fileRow(f,true)).join('');
   }else if(dir===''){
     const roots=[...new Set(all.map(f=>rootOf(f.path)))].sort();
@@ -1023,12 +1023,12 @@ function render(){
     for(const f of all){
       if(!f.path.startsWith(dir+'/'))continue;
       const rest=f.path.slice(dir.length+1),i=rest.indexOf('/');
-      if(i<0)files.push(f);else{const k=rest.slice(0,i);sub.set(k,(sub.get(k)||0)+1)}
+      if(i<0)files.push(f);else{const k=rest.slice(0,i),o=sub.get(k)||{c:0,m:0};o.c++;o.m=Math.max(o.m,f.mod||0);sub.set(k,o)}
     }
-    const fold=[...sub].sort((a,b)=>a[0].localeCompare(b[0],'ko'));
-    files.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    const fold=[...sub].sort((a,b)=>b[1].m-a[1].m);
+    files.sort((a,b)=>(b.mod||0)-(a.mod||0));
     n=fold.length+files.length;
-    rows+=fold.map(([k,c])=>folderRow(dir+'/'+k,k,c)).join('')+files.map(f=>fileRow(f,false)).join('');
+    rows+=fold.map(([k,o])=>folderRow(dir+'/'+k,k,o.c)).join('')+files.map(f=>fileRow(f,false)).join('');
   }
   $('fsCount').textContent='항목 '+n+'개';
   L.innerHTML=rows||'<div class="fsempty">'+(q?'검색 결과가 없어요':'음원·동영상이 없어요')+'</div>';
@@ -1065,9 +1065,27 @@ async function add(list,playNow){
   if(P.tracks.length>first)P.select(first,playNow);
 }
 window.fsOpen=open;
+window.fsBack=()=>{
+  if($('fsQ').value){$('fsQ').value='';render();return}
+  const roots=[...new Set(all.map(f=>rootOf(f.path)))];
+  if(!loaded||dir===''||(roots.includes(dir)&&roots.length===1)){close();return}
+  go(roots.includes(dir)?'':dirOf(dir));
+};
 }
 }
 </script>
 
+<script>
+/* Android back key: close what is open, step back inside the app; returns false to leave the app */
+window.appBack=()=>{
+  const on=id=>{const e=document.getElementById(id);return !!e&&e.classList.contains('on')};
+  if(on('sepOv'))return true;
+  if(on('mPop')){document.getElementById('mPopScrim').click();return true}
+  if(on('scrim')){document.getElementById('scrim').click();return true}
+  if(on('fsv')){window.fsBack();return true}
+  if(on('metro')){document.getElementById('mBack').click();return true}
+  return false;
+};
+</script>
 </body>
 </html>
