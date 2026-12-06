@@ -287,7 +287,7 @@ function showTrack(){
 /* ---------- playlist layer ---------- */
 function renderList(){
   $('plist').innerHTML=tracks.map((t,i)=>{
-    const lp=t.a!=null||t.b!=null?`<span class="lp">반복 ${fmt(lo(t),1)}–${fmt(hi(t),1)}</span>`:`<span>${fmt(t.dur)}</span>`;
+    const lp=t.a!=null||t.b!=null?`<span class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</span>`:`<span>${fmt(t.dur)}</span>`;
     return `<button class="trk${t===T?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(t.title)}</b>${lp}</span><span class="rm" data-rm="${i}" role="button" aria-label="목록에서 빼기">×</span></button>`;
   }).join('')+'<button class="trk add" id="addBtn">+ 곡 추가</button>';
 }
@@ -314,13 +314,13 @@ function seek(x){if(!T)return;T.el.currentTime=clamp(x);draw()}
 const now=()=>Math.round(T.el.currentTime*100)/100;
 $('aBtn').onclick=()=>{
   if(!T)return openPick();vib();const t=now();
-  if(T.b!=null&&t>=T.b-0.1){T.b=null;toast('시작점 '+fmt(t,1)+' (끝점은 지웠어요)')}else toast('시작점 '+fmt(t,1));
+  if(T.b!=null&&t>=T.b-0.1){T.b=null;toast('시작점 '+fmt(t)+' (끝점은 지웠어요)')}else toast('시작점 '+fmt(t));
   T.a=t;T.count=0;if(T.el.paused)play();render();renderList();
 };
 $('bBtn').onclick=()=>{
   if(!T)return openPick();vib();const t=now();
   if(t<=lo()+0.1){toast('끝점은 시작점보다 뒤여야 해요');return}
-  T.b=t;T.count=0;seek(lo());if(T.el.paused)play();toast('끝점 '+fmt(t,1)+' · 반복 시작');render();renderList();
+  T.b=t;T.count=0;seek(lo());if(T.el.paused)play();toast('끝점 '+fmt(t)+' · 반복 시작');render();renderList();
 };
 $('aX').onclick=()=>{if(!T||T.a==null)return;vib();T.a=null;T.count=0;render();renderList();toast(T.b!=null?'시작점 취소 · 처음부터 반복':'시작점 취소')};
 $('bX').onclick=()=>{if(!T||T.b==null)return;vib();T.b=null;T.count=0;render();renderList();toast(T.a!=null?'끝점 취소 · 끝까지 재생 후 반복':'끝점 취소')};
@@ -333,7 +333,7 @@ function guard(){
   const t=el.currentTime;
   if(t>=T.b-(dt/1000)*el.playbackRate*0.5||t<lo()-0.25)wrap();
 }
-function wrap(){T.el.currentTime=lo();T.count++;$('bLbl').textContent='반복 '+T.count+'회'}
+function wrap(){T.el.currentTime=lo()}
 requestAnimationFrame(tick);
 setInterval(guard,15);
 
@@ -350,8 +350,8 @@ function render(){
   const reg=$('reg');
   if(d&&active()){reg.classList.add('on');reg.style.left=(lo()/d*100)+'%';reg.style.width=((hi()-lo())/d*100)+'%'}else reg.classList.remove('on');
   const a=T&&T.a,b=T&&T.b;
-  $('aLbl').textContent=a!=null?fmt(a,1):'시작점';$('aBtn').classList.toggle('set',a!=null);
-  $('bLbl').textContent=b!=null?(T.count?'반복 '+T.count+'회':fmt(b,1)):'끝점';$('bBtn').classList.toggle('set',b!=null);
+  $('aLbl').textContent=a!=null?fmt(a):'시작점';$('aBtn').classList.toggle('set',a!=null);
+  $('bLbl').textContent=b!=null?fmt(b):'끝점';$('bBtn').classList.toggle('set',b!=null);
   $('aX').classList.toggle('dim',a==null);$('bX').classList.toggle('dim',b==null);
   document.querySelectorAll('.segs li').forEach(li=>li.classList.toggle('cur',!!T&&Number(li.dataset.a)===T.a&&Number(li.dataset.b)===T.b));
 }
@@ -395,7 +395,7 @@ function recall(k,d){try{const v=localStorage.getItem('abloop.'+k);return v==nul
 const getSegs=()=>T?recall(T.key,[]):[];
 function renderSegs(){
   const list=getSegs();
-  $('segs').innerHTML=list.map((s,i)=>`<li data-a="${s.a}" data-b="${s.b}"><button class="go" data-i="${i}"><b>구간 ${i+1}</b><span>${fmt(s.a,1)} → ${fmt(s.b,1)}</span><span>${(s.b-s.a).toFixed(1)}초</span></button><button class="del" data-i="${i}" aria-label="구간 ${i+1} 삭제">×</button></li>`).join('');
+  $('segs').innerHTML=list.map((s,i)=>`<li data-a="${s.a}" data-b="${s.b}"><button class="go" data-i="${i}"><b>구간 ${i+1}</b><span>${fmt(s.a)} → ${fmt(s.b)}</span><span>${(s.b-s.a).toFixed(1)}초</span></button><button class="del" data-i="${i}" aria-label="구간 ${i+1} 삭제">×</button></li>`).join('');
   $('segEmpty').hidden=list.length>0;render();
 }
 $('saveSeg').onclick=()=>{
@@ -431,6 +431,7 @@ if('mediaSession' in navigator){
   h('previoustrack',()=>go(-1,true));h('nexttrack',()=>go(1,true));
 }
 
+window.ABP={cur:()=>T,tracks,addFiles,select,renderList,toast,sheet,closeSheet};
 applySpeed(recall('speed',1));showTrack();renderList();
 }
 </script>
@@ -463,7 +464,8 @@ applySpeed(recall('speed',1));showTrack();renderList();
 .mtop{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
 .mtop button{width:48px;height:48px;display:grid;place-items:center;color:#e9edf3;border-radius:12px}
 .mtop button:active{background:var(--mc)}
-.mtop .tap{width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;font-weight:600;font-size:14px}
+.mtop .back{width:auto;padding:0 14px 0 6px;gap:4px;display:flex;align-items:center;font-weight:600;font-size:15px;color:var(--mb)}
+.mtop .tapx{width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;font-weight:600;font-size:14px}
 .mbody{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(8px,2vh,20px);padding:0 clamp(14px,5vw,28px) clamp(10px,2vh,20px);min-height:0}
 .mcard{background:var(--mc);border-radius:26px;padding:clamp(14px,2.5vh,22px) 20px clamp(16px,3vh,28px)}
 .bbar{position:relative;height:clamp(32px,4.5vh,40px);background:var(--md);border-radius:14px;overflow:hidden}
@@ -514,8 +516,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
 </style>
 <section class="metro" id="metro" aria-label="메트로놈">
   <div class="mtop">
-    <button id="mMenu" aria-label="메뉴"><svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <button class="tap" id="mTap" aria-label="탭 템포"><svg class="i"><path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v2M17 12a2 2 0 0 1 3 1.7V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.5 15a2 2 0 0 1 3-2.6L9 14"/></svg>탭 템포</button>
+    <button id="mBack" class="back" aria-label="구간반복 플레이어로 돌아가기"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg>구간반복</button>
   </div>
   <div class="mbody">
     <div class="mcard">
@@ -556,7 +557,7 @@ const openMenu=()=>{drawer.classList.add('on');dscrim.classList.add('on')};
 const closeMenu=()=>{drawer.classList.remove('on');dscrim.classList.remove('on')};
 const mb=document.createElement('button');mb.className='menuBtn';mb.id='menuBtn';mb.setAttribute('aria-label','메뉴');
 mb.innerHTML='<svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-$('stage').appendChild(mb);mb.onclick=openMenu;$('metroBtn').onclick=()=>show('metro');$('mMenu').onclick=openMenu;dscrim.onclick=closeMenu;
+$('metroBtn').onclick=()=>show('metro');$('mBack').onclick=()=>show('player');dscrim.onclick=closeMenu;
 function show(v){
   $('metro').classList.toggle('on',v==='metro');
   document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
@@ -688,12 +689,7 @@ $('mPlay').onclick=()=>M.on?stop():start();
 /* ---------- controls ---------- */
 document.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>setBpm(Math.round(M.bpm)+Number(b.dataset.bd)));
 $('mRange').oninput=e=>setBpm(Number(e.target.value));
-let taps=[];
-$('mTap').onclick=()=>{
-  const n=performance.now();taps=taps.filter(t=>n-t<2500);taps.push(n);
-  if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(Math.round(60000/d*100)/100)}
-  if(taps.length>6)taps.shift();
-};
+
 let pressT=null,longDone=false;
 $('mPre').addEventListener('pointerdown',e=>{const b=e.target.closest('.pre');if(!b)return;longDone=false;
   pressT=setTimeout(()=>{longDone=true;M.pre[b.dataset.i]={bpm:Math.round(M.bpm),beat:M.beat};store('pre',M.pre);renderPre();try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}} ,600)});
@@ -722,6 +718,207 @@ $('oPat').onclick=e=>openPop(e.currentTarget,PATS.map(p=>`<button class="pi pat"
 
 setBeat(M.beat);setPat(M.pat);setSound(M.sound);setBpm(M.bpm);
 if(recall('view','player')==='metro')show('metro');
+}
+</script>
+
+
+<!-- ===================== AI drum separation ===================== -->
+<style>
+.dsheet h3{margin:0 0 4px;font-size:18px}
+.dsheet .lead{color:var(--mute);font-size:13px;margin:0 0 14px;line-height:1.5}
+.dch{display:grid;gap:8px}
+.dch button{display:flex;align-items:center;gap:14px;min-height:58px;padding:0 16px;border-radius:14px;background:#38383b;text-align:left;font-size:16px;font-weight:700}
+.dch button small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
+.dch button:active{background:#46464a}
+.dch svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drng{display:flex;gap:8px;margin:14px 0 4px}
+.drng button{flex:1;height:44px;border-radius:12px;background:#38383b;font-size:14px;font-weight:700}
+.drng button.on{background:var(--mint);color:#111}
+.drng button:disabled{opacity:.35}
+.dnote{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.sepov{position:fixed;inset:0;z-index:40;background:rgba(10,10,11,.92);display:none;place-items:center;padding:24px}
+.sepov.on{display:grid}
+.sepbox{width:min(92vw,380px);background:#232324;border-radius:20px;padding:22px 20px;text-align:center}
+.sepbox h3{margin:0 0 6px;font-size:18px}
+.sepbox p{margin:0;color:var(--mute);font-size:14px;min-height:40px;line-height:1.45}
+.sbar{height:10px;border-radius:5px;background:#3a3a3d;margin:16px 0 8px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
+.spct{font-size:28px;font-weight:800;color:var(--mint)}
+.sepbox .cx{margin-top:16px;height:46px;padding:0 26px;border-radius:12px;background:#38383b;font-weight:700}
+</style>
+<div class="sheet dsheet" id="shDrum" role="dialog" aria-label="드럼 분리">
+  <div class="grab"></div>
+  <div class="sh"><h3>드럼 분리 (AI) · 시험 기능</h3><button class="x" data-close>×</button></div>
+  <p class="lead" id="dLead">지금 곡에서 드럼을 빼거나 드럼만 남긴 새 트랙을 만들어 재생목록에 추가해요. 폰 안에서만 처리돼요.</p>
+  <div class="dch">
+    <button data-mode="remove"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 2 4 3 8 3s8-1 8-3V8M3 3l18 18"/></svg><span>드럼 제거<small>드럼 없는 반주로 연습</small></span></button>
+    <button data-mode="only"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 2 4 3 8 3s8-1 8-3V8"/></svg><span>드럼만 남기기<small>드럼 소리만 듣고 따라하기</small></span></button>
+    <button data-mode="both"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>둘 다 만들기<small>한 번 처리로 두 트랙 모두</small></span></button>
+  </div>
+  <div class="drng"><button id="dAll" class="on">곡 전체</button><button id="dAB">A~B 구간만 (빠름)</button></div>
+  <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
+</div>
+<div class="sepov" id="sepOv" role="alertdialog" aria-label="드럼 분리 진행">
+  <div class="sepbox">
+    <h3 id="sTitle">드럼 분리 중</h3>
+    <div class="sbar"><i id="sBar"></i></div>
+    <div class="spct" id="sPct">0%</div>
+    <p id="sMsg">준비 중…</p>
+    <button class="cx" id="sCancel">취소</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=window.ABP;
+const IN_APP=location.host==='appassets.androidplatform.net';
+let range='all',busy=false,cancelled=false,engine=null;
+
+/* entry button in the tool row */
+const tb=document.createElement('button');tb.className='tool';tb.id='drumBtn';
+tb.innerHTML='<svg class="i"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 2 4 3 8 3s8-1 8-3V8M9 3l3 5M15 3l-3 5"/></svg>드럼';
+const tools=document.querySelector('.tools');tools.insertBefore(tb,$('saveSeg'));
+tools.style.gridTemplateColumns=`repeat(${tools.children.length},minmax(0,1fr))`;
+tb.onclick=()=>{
+  const t=P.cur();
+  if(!t){P.toast('먼저 곡을 열어 주세요');return}
+  if(!IN_APP){P.toast('드럼 분리는 안드로이드 앱에서만 돼요');return}
+  const hasAB=t.a!=null&&t.b!=null;
+  $('dAB').disabled=!hasAB;if(!hasAB&&range==='ab')setRange('all');
+  P.sheet('shDrum');
+};
+function setRange(r){range=r;$('dAll').classList.toggle('on',r==='all');$('dAB').classList.toggle('on',r==='ab')}
+$('dAll').onclick=()=>setRange('all');$('dAB').onclick=()=>setRange('ab');
+document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{P.closeSheet();run(b.dataset.mode)});
+$('shDrum').querySelector('[data-close]').onclick=()=>P.closeSheet();
+$('sCancel').onclick=()=>{cancelled=true;$('sMsg').textContent='취소하는 중…'};
+
+const show=(title,pct,msg)=>{if(title)$('sTitle').textContent=title;if(pct!=null){$('sBar').style.width=pct+'%';$('sPct').textContent=Math.floor(pct)+'%'}if(msg!=null)$('sMsg').textContent=msg};
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+'분 '+String(s%60).padStart(2,'0')+'초'};
+
+/* ---------- engine: ONNX Runtime + HTDemucs (bundled into the app) ---------- */
+async function loadEngine(){
+  if(engine)return engine;
+  const ort=await import('./ort/ort.webgpu.min.mjs');
+  const dm=await import('./demucs/index.js');
+  ort.env.wasm.wasmPaths=new URL('./ort/',location.href).href;
+  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+  const buf=await getModel(dm.CONSTANTS.DEFAULT_MODEL_URL);
+  show('AI 모델 준비 중',100,'처음엔 1분 정도 걸릴 수 있어요');
+  const eps=navigator.gpu?['webgpu','wasm']:['wasm'];
+  let session;
+  try{session=await ort.InferenceSession.create(buf,{executionProviders:eps,graphOptimizationLevel:'basic'})}
+  catch(e){if(eps[0]==='webgpu')session=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'basic'});else throw e}
+  engine={ort,dm,session,threads:ort.env.wasm.numThreads};
+  return engine;
+}
+async function getModel(url){
+  let cache=null;try{cache=await caches.open('abloop-ai-v1')}catch(e){}
+  if(cache){const hit=await cache.match(url);if(hit){show('AI 모델 불러오는 중',100,'저장된 모델을 쓰는 중');return await hit.arrayBuffer()}}
+  show('AI 모델 다운로드',0,'처음 한 번만 받아요 (약 172MB)');
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('모델을 받지 못했어요 ('+res.status+')');
+  const total=Number(res.headers.get('Content-Length'))||172e6;
+  const rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){
+    if(cancelled){try{rd.cancel()}catch(e){}throw new Error('cancel')}
+    const {done,value}=await rd.read();if(done)break;
+    parts.push(value);got+=value.length;
+    show(null,got/total*100,(got/1048576).toFixed(0)+' / '+(total/1048576).toFixed(0)+' MB');
+  }
+  const blob=new Blob(parts);parts.length=0;
+  if(cache){try{await cache.put(url,new Response(blob,{headers:{'Content-Type':'application/octet-stream'}}))}catch(e){}}
+  return await blob.arrayBuffer();
+}
+
+/* ---------- separation: only the drum stem is kept; "no drums" = mix − drums ---------- */
+async function separateDrums(L,R){
+  const {ort,dm,session}=engine,C=dm.CONSTANTS,TS=C.TRAINING_SAMPLES;
+  const stride=Math.floor(TS*(1-C.SEGMENT_OVERLAP)),N=L.length;
+  const nSeg=Math.max(1,Math.ceil(Math.max(0,N-TS)/stride)+1);
+  const dl=new Float32Array(N),dr=new Float32Array(N),w=new Float32Array(N);
+  const t0=performance.now();let k=0;
+  for(let start=0;start<N;start+=stride){
+    if(cancelled)throw new Error('cancel');
+    const end=Math.min(start+TS,N),len=end-start;
+    const sl=new Float32Array(TS),sr=new Float32Array(TS);
+    sl.set(L.subarray(start,end));sr.set(R.subarray(start,end));
+    const inp=dm.prepareModelInput(sl,sr),feeds={};
+    feeds[session.inputNames[0]]=new ort.Tensor('float32',inp.waveform,[1,2,TS]);
+    if(session.inputNames.length>1)feeds[session.inputNames[1]]=new ort.Tensor('float32',inp.magSpec,[1,4,C.MODEL_SPEC_BINS,C.MODEL_SPEC_FRAMES]);
+    const out=await session.run(feeds);
+    let td=null,S=0,fd=null;
+    for(const n of session.outputNames){const t=out[n];
+      if(t.dims.length===4&&t.dims[2]===2){td=t.data;S=t.dims[3]}
+      else if(t.dims.length===5&&t.dims[2]===4)fd=t.data}
+    if(!td)throw new Error('모델 출력 형식이 예상과 달라요');
+    let fl=null,fr=null;
+    if(fd){const f=dm.standaloneIspec(dm.standaloneMask(fd)[0],TS);fl=f.left;fr=f.right}
+    const half=stride*0.5;
+    for(let i=0;i<len;i++){                     // track 0 = drums
+      const win=Math.min(1,i/half,(len-i)/half);
+      dl[start+i]+=(td[i]+(fl?fl[i]:0))*win;
+      dr[start+i]+=(td[S+i]+(fr?fr[i]:0))*win;
+      w[start+i]+=win;
+    }
+    for(const n of session.outputNames){try{out[n].dispose&&out[n].dispose()}catch(e){}}
+    k++;
+    const el=(performance.now()-t0)/1000,left=el/k*(nSeg-k);
+    show(null,k/nSeg*100,`${k}/${nSeg} 구간 · 남은 시간 약 ${mmss(left)}`);
+    await new Promise(r=>setTimeout(r,0));
+    if(end>=N)break;
+  }
+  for(let i=0;i<N;i++)if(w[i]>0){dl[i]/=w[i];dr[i]/=w[i]}
+  return {dl,dr};
+}
+
+/* 16-bit stereo WAV */
+function wav(L,R,sr){
+  const n=L.length,buf=new ArrayBuffer(44+n*4),v=new DataView(buf);
+  const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  s(0,'RIFF');v.setUint32(4,36+n*4,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*4,true);
+  const pcm=new Int16Array(buf,44);
+  for(let i=0;i<n;i++){const a=Math.max(-1,Math.min(1,L[i])),b=Math.max(-1,Math.min(1,R[i]));pcm[2*i]=a*32767;pcm[2*i+1]=b*32767}
+  return new Blob([buf],{type:'audio/wav'});
+}
+
+async function run(mode){
+  if(busy)return;const src=P.cur();if(!src)return;
+  busy=true;cancelled=false;
+  let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+  const wasPlaying=!src.el.paused;src.el.pause();
+  $('sepOv').classList.add('on');show('준비 중',0,'');
+  try{
+    await loadEngine();
+    show('곡 읽는 중',0,'음원을 44.1kHz 스테레오로 변환해요');
+    const data=await (await fetch(src.url)).arrayBuffer();
+    const C=window.AudioContext||window.webkitAudioContext,ac=new C({sampleRate:44100});
+    const ab=await ac.decodeAudioData(data);ac.close();
+    let L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L;
+    let off=0;
+    if(range==='ab'&&src.a!=null&&src.b!=null){off=Math.floor(src.a*44100);const e=Math.ceil(src.b*44100);L=L.subarray(off,e);R=R.subarray(off,e)}
+    show('드럼 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
+    const {dl,dr}=await separateDrums(L,R);
+    show('트랙 만드는 중',100,'');
+    const base=(src.sub?src.sub+' - ':'')+src.title,tag=range==='ab'?' 구간':'',files=[];
+    if(mode!=='only'){const nl=new Float32Array(L.length),nr=new Float32Array(L.length);for(let i=0;i<L.length;i++){nl[i]=L[i]-dl[i];nr[i]=R[i]-dr[i]}
+      files.push(new File([wav(nl,nr,44100)],base+' ['+'드럼 제거'+tag+'].wav',{type:'audio/wav'}))}
+    if(mode!=='remove')files.push(new File([wav(dl,dr,44100)],base+' ['+'드럼만'+tag+'].wav',{type:'audio/wav'}));
+    const first=P.tracks.length;
+    P.addFiles(files);
+    for(let i=first;i<P.tracks.length;i++){const t=P.tracks[i];
+      if(range==='all'){t.a=src.a;t.b=src.b}}
+    P.select(first,wasPlaying);P.renderList();
+    P.toast(files.length+'개 트랙을 추가했어요');
+  }catch(e){
+    if(e.message==='cancel')P.toast('취소했어요');
+    else{console.error(e);P.toast('실패: '+(e.message||e).toString().slice(0,60))}
+  }finally{
+    busy=false;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
+  }
+}
 }
 </script>
 
