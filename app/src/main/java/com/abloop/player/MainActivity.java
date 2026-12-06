@@ -10,6 +10,7 @@ import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -53,6 +54,26 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
 
     private WebView web;
+
+    /**
+     * A WebView that never tells the page it went invisible. Normally, when another app is opened
+     * or the screen turns off, the WebView reports itself hidden and the browser engine pauses media
+     * and slows timers. Ignoring those changes lets playback, the A-B loop and the metronome carry
+     * on in the background like a regular music app (the foreground service keeps the app alive).
+     */
+    static class KeepPlayingWebView extends WebView {
+        KeepPlayingWebView(Context c) { super(c); }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE);
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, View.VISIBLE);
+        }
+    }
     private FrameLayout root;
     private ValueCallback<Uri[]> pendingPick;
     private View fullView;
@@ -64,7 +85,7 @@ public class MainActivity extends Activity {
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#232324"));
-        web = new WebView(this);
+        web = new KeepPlayingWebView(this);
         web.setBackgroundColor(Color.parseColor("#232324"));
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -80,6 +101,8 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setTextZoom(100);                        // ignore the phone's system font-size setting
+        // keep the page's process at full priority while the app is in the background
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
