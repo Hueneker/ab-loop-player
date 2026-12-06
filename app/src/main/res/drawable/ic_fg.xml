@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher foreground: mint loop arrows with red A/B flags -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF62D8B4" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,52 C34,40 42,34 54,34 L70,34 M64,27 L71,34 L64,41" />
+    <path android:strokeColor="#FF62D8B4" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M74,56 C74,68 66,74 54,74 L38,74 M44,81 L37,74 L44,67" />
+    <path android:fillColor="#FFFF4B44" android:pathData="M30,60 L36,60 L33,64 Z" />
+    <path android:fillColor="#FFFF4B44" android:pathData="M72,44 L78,44 L75,48 Z" />
+</vector>
