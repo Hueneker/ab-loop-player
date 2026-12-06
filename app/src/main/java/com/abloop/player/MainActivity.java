@@ -276,12 +276,21 @@ public class MainActivity extends Activity {
         pendingPick = null;
     }
 
+    // Back key: let the page step back first (close a menu, go up a folder,
+    // leave the metronome or file list); only leave the app when nothing is open.
     @Override
     public void onBackPressed() {
         if (fullView != null) {
             web.getWebChromeClient().onHideCustomView();
             return;
         }
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(window.appBack&&window.appBack())?'1':'0'", v -> {
+            if (!"\"1\"".equals(v)) leaveApp();
+        });
+    }
+
+    private void leaveApp() {
         super.onBackPressed();
     }
 
