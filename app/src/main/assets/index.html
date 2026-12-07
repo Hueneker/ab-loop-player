@@ -821,20 +821,20 @@ if(recall('view','player')==='metro')show('metro');
 </style>
 <style>
 /* instrument on/off strip: appears under the timeline once the song has been separated */
-.mix{display:none;gap:8px;padding:0 22px 8px}
+.mix{display:none;gap:6px;padding:0 22px 8px}
 .mix.on{display:flex}
-.mx{flex:1;height:38px;border-radius:19px;border:1.5px solid var(--mint);color:#111;background:var(--mint);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.mx{flex:1;min-width:0;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--mint);color:#111;background:var(--mint);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 .mx.off{background:none;color:#7a7a80;border-color:#4a4a4e;text-decoration:line-through}
 .mx i{width:7px;height:7px;border-radius:50%;background:currentColor}
 </style>
 <div class="sheet dsheet" id="shDrum" role="dialog" aria-label="악기 분리">
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 (AI) · 시험 기능</h3><button class="x" data-close>×</button></div>
-  <p class="lead">곡을 드럼 · 베이스 · 나머지 악기로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 폰 안에서만 처리돼요.</p>
+  <p class="lead" id="dLead">곡을 보컬 · 드럼 · 베이스 · 나머지로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 기기 안에서만 처리돼요.</p>
   <div class="dch">
-    <button data-mode="split"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>악기 분리하기<small>드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
+    <button data-mode="split"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>악기 분리하기<small id="dSub">원하는 악기만 골라 끄고 켤 수 있어요</small></span></button>
   </div>
-  <p class="dnote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
+  <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
 </div>
 <div class="sheet dsheet" id="shDrumSaved" role="dialog" aria-label="저장된 악기 분리">
   <div class="grab"></div>
@@ -843,7 +843,7 @@ if(recall('view','player')==='metro')show('metro');
   <div class="dch">
     <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
   </div>
-  <p class="dnote">재생 화면의 드럼 · 베이스 · 나머지 버튼으로 각 악기를 켜고 끌 수 있어요.</p>
+  <p class="dnote">재생 화면의 악기 버튼으로 각 악기를 켜고 끌 수 있어요. 다시 분리하려면 삭제한 뒤 분리하세요.</p>
 </div>
 <div class="sepov" id="sepOv" role="alertdialog" aria-label="악기 분리 진행">
   <div class="sepbox">
@@ -862,9 +862,12 @@ const P=window.ABP;
 const IN_APP=location.host==='appassets.androidplatform.net';
 // the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
 const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
-let busy=false,cancelled=false,engine=null;
-/* the three parts, in the order they sit in the stem file (channel pairs 1-2, 3-4, 5-6) */
-const PARTS=[{k:'drum',n:'드럼'},{k:'bass',n:'베이스'},{k:'rest',n:'나머지'}];
+let busy=false,cancelled=false,engine=null,engine6=null,abort=null;
+/* every part the player knows, in the order the buttons are shown */
+const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
+const ORDER=['vocal','piano','guitar','drum','bass','rest'];
+/* web version on a computer with WebGPU: 6-part BS-RoFormer; the app (and browsers without WebGPU): 4-part HTDemucs */
+const WEB6=!IN_APP&&CAN_SEP&&!!navigator.gpu;
 
 /* tool-row button */
 const tb=document.createElement('button');tb.className='tool';tb.id='drumBtn';
@@ -876,17 +879,20 @@ tb.onclick=()=>{
   if(!t){P.toast('먼저 곡을 열어 주세요');return}
   if(!CAN_SEP){P.toast('악기 분리는 앱이나 웹 버전에서 돼요');return}
   if(t.stems){openSaved(t);return}
+  if(WEB6){
+    $('dLead').textContent='곡을 보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 6개로 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 이 컴퓨터 안에서만 처리돼요.';
+    $('dNote').textContent='고성능 AI 모델(BS-RoFormer SW, 약 350MB)을 처음 한 번 받아요. 곡 길이와 그래픽 성능에 따라 몇 분 걸릴 수 있어요. 모델: jarredou · 비상업적 이용.';
+  }
   P.sheet('shDrum');
 };
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
-  $('dsInfo').textContent='이 곡의 분리 결과가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  $('dsInfo').textContent='이 곡의 분리 결과('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
   P.sheet('shDrumSaved');
 }
 
-/* on/off strip under the timeline */
+/* on/off strip under the timeline; its buttons follow the parts of the current song */
 const mix=document.createElement('div');mix.className='mix';mix.id='mix';
-mix.innerHTML=PARTS.map(p=>`<button class="mx" data-p="${p.k}" aria-pressed="true"><i></i>${p.n}</button>`).join('');
 document.querySelector('.tl').after(mix);
 mix.onclick=e=>{const b=e.target.closest('.mx');const t=P.cur();if(!b||!t||!t.stems)return;
   const k=b.dataset.p;setPart(t,k,!t.stems.on[k])};
@@ -898,15 +904,15 @@ $('dsDel').onclick=async()=>{
   const t=P.cur();P.closeSheet();if(!t||!t.stems)return;
   const s=t.stems;s.st.pause();try{s.src.disconnect();s.mg.disconnect()}catch(e){}URL.revokeObjectURL(s.st.src);
   t.stems=null;t.el.muted=false;ui();
-  try{await store.del(KEY(t))}catch(e){}
+  try{await store.del(KEY(t));await store.del(OLD(t))}catch(e){}
   P.toast('분리 결과를 삭제했어요');
 };
-$('sCancel').onclick=()=>{cancelled=true;$('sMsg').textContent='취소하는 중…'};
+$('sCancel').onclick=()=>{cancelled=true;$('sMsg').textContent='취소하는 중…';try{abort&&abort.abort()}catch(e){}};
 
 const show=(title,pct,msg)=>{if(title)$('sTitle').textContent=title;if(pct!=null){$('sBar').style.width=pct+'%';$('sPct').textContent=Math.floor(pct)+'%'}if(msg!=null)$('sMsg').textContent=msg};
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+'분 '+String(s%60).padStart(2,'0')+'초'};
 
-/* ---------- engine: ONNX Runtime + HTDemucs (bundled into the app) ---------- */
+/* ---------- 4-part engine: ONNX Runtime + HTDemucs (bundled into the app) ---------- */
 async function loadEngine(){
   if(engine)return engine;
   const ort=await import('./ort/ort.webgpu.min.mjs');
@@ -941,12 +947,12 @@ async function getModel(url){
   return await blob.arrayBuffer();
 }
 
-/* ---------- separation: keep model tracks 0 (drums) and 1 (bass); the rest = mix − drums − bass ---------- */
-async function separate(L,R){
+/* HTDemucs: keep model tracks 0 drums, 1 bass, 3 vocals; returns planar [L,R] per track */
+async function separate(L,R,TR){
   const {ort,dm,session}=engine,C=dm.CONSTANTS,TS=C.TRAINING_SAMPLES;
   const stride=Math.floor(TS*(1-C.SEGMENT_OVERLAP)),N=L.length;
   const nSeg=Math.max(1,Math.ceil(Math.max(0,N-TS)/stride)+1);
-  const out=[0,1].map(()=>[new Float32Array(N),new Float32Array(N)]),w=new Float32Array(N);
+  const out=TR.map(()=>[new Float32Array(N),new Float32Array(N)]),w=new Float32Array(N);
   const t0=performance.now();let k=0;
   for(let start=0;start<N;start+=stride){
     if(cancelled)throw new Error('cancel');
@@ -963,14 +969,14 @@ async function separate(L,R){
       else if(t.dims.length===5&&t.dims[2]===4)fd=t.data}
     if(!td)throw new Error('모델 출력 형식이 예상과 달라요');
     const spec=fd?dm.standaloneMask(fd):null,half=stride*0.5;
-    for(const tr of [0,1]){                                  // 0 = drums, 1 = bass
-      const f=spec?dm.standaloneIspec(spec[tr],TS):null,o=tr*2*S,[ol,or]=out[tr];
+    TR.forEach((tr,j)=>{
+      const f=spec?dm.standaloneIspec(spec[tr],TS):null,o=tr*2*S,[ol,or]=out[j];
       for(let i=0;i<len;i++){
         const win=Math.min(1,i/half,(len-i)/half);
         ol[start+i]+=(td[o+i]+(f?f.left[i]:0))*win;
         or[start+i]+=(td[o+S+i]+(f?f.right[i]:0))*win;
       }
-    }
+    });
     for(let i=0;i<len;i++)w[start+i]+=Math.min(1,i/half,(len-i)/half);
     for(const n of session.outputNames){try{res[n].dispose&&res[n].dispose()}catch(e){}}
     k++;
@@ -983,23 +989,44 @@ async function separate(L,R){
   return out;
 }
 
-/* one 16-bit WAV with 6 channels: rest L/R, drums L/R, bass L/R — played as a single
-   stream so the parts can never drift apart */
-function wav6(ch,sr){
-  const n=ch[0].length,C=ch.length,ba=C*2,buf=new ArrayBuffer(68+n*ba),v=new DataView(buf);
+/* ---------- 6-part engine (web only): BS-RoFormer SW through the unblend package, on WebGPU ---------- */
+async function loadEngine6(){
+  if(engine6)return engine6;
+  const U=await import('./unblend/index.js');
+  let f16=false;try{const ad=await navigator.gpu.requestAdapter();if(!ad)throw 0;f16=ad.features.has('shader-f16')}catch(e){throw new Error('nogpu')}
+  const mb=f16?350:700;
+  show('AI 모델 다운로드',0,`처음 한 번만 받아요 (약 ${mb}MB)`);
+  abort=new AbortController();
+  const sep=await U.Separator.load('bs_roformer_sw',{backend:'webgpu',precision:f16?'fp16':'fp32',
+    wasmPaths:new URL('./ort126/',location.href).href,signal:abort.signal,
+    onProgress:(ph,got,total,src)=>{
+      if(ph==='compile')show('AI 모델 준비 중',100,'그래픽 카드에 올리는 중… 1분 정도 걸릴 수 있어요');
+      else if(src==='cache')show('AI 모델 불러오는 중',total?got/total*100:100,'저장된 모델을 쓰는 중');
+      else show('AI 모델 다운로드',total?got/total*100:0,(got/1048576).toFixed(0)+' / '+((total||mb*1048576)/1048576).toFixed(0)+' MB');
+    }});
+  engine6=sep;return sep;
+}
+
+/* one 16-bit WAV holding every part as a channel pair, played as a single stream so the parts can never drift.
+   srcs: one entry per channel, {a:array, s:stride, o:offset} so interleaved and planar data both work without copies */
+function wavN(srcs,n,sr){
+  const C=srcs.length,ba=C*2,buf=new ArrayBuffer(68+n*ba),v=new DataView(buf);
   const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
   s(0,'RIFF');v.setUint32(4,60+n*ba,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,40,true);
   v.setUint16(20,0xFFFE,true);v.setUint16(22,C,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ba,true);
-  v.setUint16(32,ba,true);v.setUint16(34,16,true);v.setUint16(36,22,true);v.setUint16(38,16,true);v.setUint32(40,0x3F,true);
+  v.setUint16(32,ba,true);v.setUint16(34,16,true);v.setUint16(36,22,true);v.setUint16(38,16,true);v.setUint32(40,C===6?0x3F:0,true);
   [1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113].forEach((x,i)=>v.setUint8(44+i,x));
   s(60,'data');v.setUint32(64,n*ba,true);
   const pcm=new Int16Array(buf,68);
-  for(let i=0,j=0;i<n;i++)for(let c=0;c<C;c++,j++){const x=ch[c][i];pcm[j]=(x>1?1:x<-1?-1:x)*32767}
+  for(let c=0;c<C;c++){const {a,s:st,o}=srcs[c];for(let i=0,j=c,k=o;i<n;i++,j+=C,k+=st){const x=a[k];pcm[j]=(x>1?1:x<-1?-1:x)*32767}}
   return new Blob([buf],{type:'audio/wav'});
 }
+const planar=(L,R)=>[{a:L,s:1,o:0},{a:R,s:1,o:0}];
+const inter=x=>[{a:x,s:2,o:0},{a:x,s:2,o:1}];
 
-/* ---------- saved stems: kept on the phone (IndexedDB) per song, until the user deletes them ---------- */
-const KEY=t=>'v3:'+t.key;
+/* ---------- saved stems: kept on the device (IndexedDB) per song, until the user deletes them ---------- */
+const KEY=t=>'v4:'+t.key, OLD=t=>'v3:'+t.key;
+const LEGACY=['rest','drum','bass'];   // channel layout of results saved by the previous version
 const store={db:null,
   open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('abloop-stems',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
   async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const tx=db.transaction('s',mode),q=fn(tx.objectStore('s'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)})},
@@ -1010,27 +1037,31 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 async function restore(t){
   t._checked=true;
   try{
-    store.del(t.key).catch(()=>{});                       // drop drum-only results from the previous version
-    const b=await store.get(KEY(t));
-    if(b&&!t.stems&&P.tracks.includes(t)){attachStems(t,b,true);if(t===P.cur())P.toast('저장된 악기 분리를 적용했어요')}
+    store.del(t.key).catch(()=>{});                       // drum-only results from an early version
+    let r=await store.get(KEY(t)),parts=r&&r.parts,blob=r&&r.blob;
+    if(!blob){blob=await store.get(OLD(t));parts=LEGACY}
+    if(blob&&!t.stems&&P.tracks.includes(t)){attachStems(t,blob,parts,true);if(t===P.cur())P.toast('저장된 악기 분리를 적용했어요')}
   }catch(e){}
 }
 
 /* ---------- playback: the stem stream follows the (muted) original, which keeps driving
    time, loop, speed and video; each part has its own gain for instant on/off ---------- */
 let actx=null;
-function attachStems(t,blob,fromStore){
-  if(!fromStore)store.put(KEY(t),blob).catch(()=>P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요'));
+function attachStems(t,blob,parts,fromStore){
+  if(!fromStore)store.put(KEY(t),{parts,blob}).then(()=>store.del(OLD(t))).catch(()=>P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요'));
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}
   actx.resume();
+  const C=parts.length*2;
   const st=new Audio(URL.createObjectURL(blob));st.preload='auto';
-  const src=actx.createMediaElementSource(st),sp=actx.createChannelSplitter(6),mg=actx.createChannelMerger(2);
-  const g=[0,1,2,3,4,5].map(()=>actx.createGain());
+  const src=actx.createMediaElementSource(st),sp=actx.createChannelSplitter(C),mg=actx.createChannelMerger(2);
+  src.channelCount=C;src.channelCountMode='explicit';src.channelInterpretation='discrete';
+  sp.channelCount=C;sp.channelInterpretation='discrete';
+  const g={},on={};
   src.connect(sp);
-  g.forEach((x,i)=>{sp.connect(x,i);x.connect(mg,0,i%2)});
+  parts.forEach((k,p)=>{g[k]=[0,1].map(lr=>{const x=actx.createGain();sp.connect(x,p*2+lr);x.connect(mg,0,lr);return x});on[k]=true});
   mg.connect(actx.destination);
   const m=t.el;
-  t.stems={st,src,mg,size:blob.size,g:{rest:[g[0],g[1]],drum:[g[2],g[3]],bass:[g[4],g[5]]},on:{drum:true,bass:true,rest:true}};
+  t.stems={st,src,mg,size:blob.size,parts:ORDER.filter(k=>parts.includes(k)),g,on};
   const rate=()=>{st.playbackRate=m.playbackRate;st.preservesPitch=m.preservesPitch;st.webkitPreservesPitch=m.preservesPitch};
   const align=()=>{st.currentTime=m.currentTime};
   m.addEventListener('play',()=>{if(!t.stems)return;actx.resume();rate();align();st.play().catch(()=>{})});
@@ -1060,43 +1091,70 @@ function setPart(t,k,on){
   ui();
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
 }
-let lastUi='';
+let lastUi='',lastParts='';
 function ui(){
   const t=P.cur(),s=t&&t.stems;
-  const key=s?PARTS.map(p=>+s.on[p.k]).join(''):'-';
+  const key=s?s.parts.map(k=>k+(+s.on[k])).join(''):'-';
   if(key===lastUi)return;lastUi=key;
   mix.classList.toggle('on',!!s);
   tb.classList.toggle('hot',!!s);
   tb.lastChild.textContent=s?'분리됨':'분리';
-  if(s)mix.querySelectorAll('.mx').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
+  if(!s)return;
+  const pk=s.parts.join();
+  if(pk!==lastParts){lastParts=pk;mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true"><i></i>${NAMES[k]}</button>`).join('')}
+  mix.querySelectorAll('.mx').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
 }
 
 async function run(){
   if(busy)return;const src=P.cur();if(!src)return;
-  busy=true;cancelled=false;
+  busy=true;cancelled=false;abort=null;
   let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
   const wasPlaying=!src.el.paused;src.el.pause();
   $('sepOv').classList.add('on');show('준비 중',0,'');
   try{
-    await loadEngine();
+    let use6=WEB6;
+    if(use6){try{await loadEngine6()}catch(e){
+      if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
+      console.warn('6-part engine unavailable',e);use6=false;engine6=null;
+      P.toast('이 브라우저에선 고성능 모델을 못 써서 4악기 분리로 진행해요');
+    }}
+    if(!use6)await loadEngine();
     show('곡 읽는 중',0,'음원을 44.1kHz 스테레오로 변환해요');
     const data=await (await fetch(src.url)).arrayBuffer();
-    const C=window.AudioContext||window.webkitAudioContext,ac=new C({sampleRate:44100});
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:44100});
     const ab=await ac.decodeAudioData(data);ac.close();
-    const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L;
-    show('악기 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
-    const [[dl,dr],[bl,br]]=await separate(L,R);
-    show('마무리 중',100,'');
-    const n=L.length,rl=new Float32Array(n),rr=new Float32Array(n);
-    for(let i=0;i<n;i++){rl[i]=L[i]-dl[i]-bl[i];rr[i]=R[i]-dr[i]-br[i]}
-    attachStems(src,wav6([rl,rr,dl,dr,bl,br],44100));
+    const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
+    let parts,chans;
+    if(use6){
+      show('악기 분리 중',0,'그래픽 카드로 6개 악기를 나누는 중');
+      abort=new AbortController();const t0=performance.now();
+      const res=await engine6.separate(ab,{signal:abort.signal,onProgress:p=>{
+        const f=Math.max(0,Math.min(1,p.fraction||0)),el=(performance.now()-t0)/1000;
+        show(null,f*100,f>0.03?`남은 시간 약 ${mmss(el/f*(1-f))}`:'처리를 시작해요');
+      }});
+      const S=res.stems,map={vocal:'vocals',piano:'piano',guitar:'guitar',drum:'drums',bass:'bass'};
+      show('마무리 중',100,'');
+      const rl=new Float32Array(n),rr=new Float32Array(n);rl.set(L);rr.set(R);
+      for(const k in map){const x=S[map[k]];for(let i=0;i<n;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}}
+      parts=['vocal','piano','guitar','drum','bass','rest'];
+      chans=[...inter(S.vocals),...inter(S.piano),...inter(S.guitar),...inter(S.drums),...inter(S.bass),...planar(rl,rr)];
+    }else{
+      show('악기 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
+      const [[dl,dr],[bl,br],[vl,vr]]=await separate(L,R,[0,1,3]);   // drums, bass, vocals
+      show('마무리 중',100,'');
+      const rl=new Float32Array(n),rr=new Float32Array(n);
+      for(let i=0;i<n;i++){rl[i]=L[i]-dl[i]-bl[i]-vl[i];rr[i]=R[i]-dr[i]-br[i]-vr[i]}
+      parts=['vocal','drum','bass','rest'];
+      chans=[...planar(vl,vr),...planar(dl,dr),...planar(bl,br),...planar(rl,rr)];
+    }
+    attachStems(src,wavN(chans,n,44100),parts);
     if(wasPlaying)src.el.play().catch(()=>{});
     P.toast('분리 완료 · 아래 버튼으로 악기를 켜고 끄세요');
   }catch(e){
-    if(e.message==='cancel')P.toast('취소했어요');
-    else{console.error(e);P.toast('실패: '+(e.message||e).toString().slice(0,60))}
+    if(e.message==='cancel'||cancelled||(e&&e.name==='AbortError')){P.toast('취소했어요');if(engine6&&abort)engine6=null}
+    else{console.error(e);if(WEB6)engine6=null;P.toast('실패: '+(e.message||e).toString().slice(0,60))}
   }finally{
-    busy=false;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
+    busy=false;abort=null;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
   }
 }
 }
