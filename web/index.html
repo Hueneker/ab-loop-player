@@ -829,6 +829,18 @@ if(recall('view','player')==='metro')show('metro');
 .sbar i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
 .spct{font-size:28px;font-weight:800;color:var(--mint)}
 .sepbox .cx{margin-top:16px;height:46px;padding:0 26px;border-radius:12px;background:#38383b;font-weight:700}
+.ssong{color:var(--mint);font-size:13px;font-weight:700;margin:-2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* web: separation runs in the background — a small progress card instead of a full-screen cover */
+html.web .sepov{inset:78px 24px auto auto;background:none;padding:0;pointer-events:none;z-index:30}
+html.web .sepov.on{display:block}
+html.web .sepbox{position:relative;pointer-events:auto;width:300px;padding:14px 16px 12px;text-align:left;border:1px solid #3a3a3d;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+html.web .sepbox h3{font-size:15px;margin:0 0 2px}
+html.web .sepbox p{min-height:0;font-size:12.5px}
+html.web .sbar{height:6px;margin:10px 0 6px}
+html.web .spct{font-size:17px;position:absolute;top:13px;right:16px}
+html.web .sepbox .cx{margin-top:10px;height:32px;padding:0 14px;font-size:13px;border-radius:9px}
+@media (max-width:999px){html.web .sepov{inset:8px 8px auto 8px}html.web .sepov .sepbox{width:100%;box-sizing:border-box}}
+@media (min-width:1000px) and (min-height:560px){html.web .sepov{inset:78px 24px auto auto}}
 </style>
 <style>
 /* instrument on/off strip: appears under the timeline once the song has been separated */
@@ -865,6 +877,7 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
 <div class="sepov" id="sepOv" role="alertdialog" aria-label="악기 분리 진행">
   <div class="sepbox">
     <h3 id="sTitle">악기 분리 중</h3>
+    <div class="ssong" id="sSong"></div>
     <div class="sbar"><i id="sBar"></i></div>
     <div class="spct" id="sPct">0%</div>
     <p id="sMsg">준비 중…</p>
@@ -879,7 +892,7 @@ const P=window.ABP;
 const IN_APP=location.host==='appassets.androidplatform.net';
 // the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
 const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
-let busy=false,cancelled=false,engine=null,abort=null;
+let busy=false,busySrc=null,cancelled=false,engine=null,abort=null;
 const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), ht6 = HTDemucs 6s (6 parts, light), sc4 = SCNet Small (4 parts)
 /* every part the player knows, in the order the buttons are shown */
 const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
@@ -899,6 +912,7 @@ tb.onclick=()=>{
   if(!t){P.toast('먼저 곡을 열어 주세요');return}
   if(!CAN_SEP){P.toast('악기 분리는 앱이나 웹 버전에서 돼요');return}
   if(t.stems){openSaved(t);return}
+  if(busy){P.toast(t===busySrc?'이 곡을 분리하는 중이에요':'다른 곡을 분리하는 중이에요 · 끝난 뒤 눌러 주세요');return}
   if(WEB){
     $('dLead').textContent='모델을 골라 곡을 한 번 나눠 두면, 재생 중에 버튼으로 악기를 각각 바로 끄고 켤 수 있어요. 이 컴퓨터 안에서만 처리돼요.';
     $('dName').textContent='고품질 6악기 분리';
@@ -1060,6 +1074,16 @@ function wavN(srcs,n,sr){
   return new Blob([buf],{type:'audio/wav'});
 }
 const planar=(L,R)=>[{a:L,s:1,o:0},{a:R,s:1,o:0}];
+const breathe=()=>new Promise(r=>setTimeout(r,0));
+async function wavNA(srcs,n,sr){   // same file as wavN, written in slices with breaks in between
+  const C=srcs.length,hdr=new Uint8Array(await wavN(srcs.map(()=>({a:new Float32Array(1),s:0,o:0})),0,sr).arrayBuffer());
+  const buf=new ArrayBuffer(68+n*C*2);new Uint8Array(buf).set(hdr.subarray(0,68));
+  const v=new DataView(buf);v.setUint32(4,60+n*C*2,true);v.setUint32(64,n*C*2,true);
+  const pcm=new Int16Array(buf,68),STEP=1<<18;
+  for(let c=0;c<C;c++){const {a,s:st,o}=srcs[c];
+    for(let i0=0;i0<n;i0+=STEP){const i1=Math.min(n,i0+STEP);for(let i=i0,j=i0*C+c,k=o+i0*st;i<i1;i++,j+=C,k+=st){const x=a[k];pcm[j]=(x>1?1:x<-1?-1:x)*32767}await breathe()}}
+  return new Blob([buf],{type:'audio/wav'});
+}
 const inter=x=>[{a:x,s:2,o:0},{a:x,s:2,o:1}];
 
 /* ---------- saved stems: kept on the device (IndexedDB) per song, until the user deletes them ---------- */
@@ -1200,6 +1224,7 @@ async function encodePart(L,R,sr){
 }
 async function exportStems(t){
   const s=t.stems;if(!s)return;
+  if(busy){P.toast('분리가 끝난 뒤 내보낼 수 있어요');return}busy=true;$('sSong').textContent=t.title;
   $('sepOv').classList.add('on');show('공유용 파일 만드는 중',0,'');cancelled=false;
   try{
     const w=readWav(await (await fetch(s.st.src)).arrayBuffer()),parts=s.chParts,blobs=[],sizes=[];let codec='wav';
@@ -1218,7 +1243,7 @@ async function exportStems(t){
     show('저장 중',100,(pkg.size/1048576).toFixed(1)+'MB');
     await deliver(pkg,name);
   }catch(e){if(e.message==='cancel'||cancelled)P.toast('취소했어요');else{console.error(e);P.toast('내보내기 실패: '+(e.message||e).toString().slice(0,50))}}
-  finally{$('sepOv').classList.remove('on')}
+  finally{busy=false;$('sepOv').classList.remove('on')}
 }
 async function deliver(blob,name){
   const A=window.AndroidFS;
@@ -1242,6 +1267,7 @@ async function deliver(blob,name){
   P.toast('다운로드 폴더에 저장했어요 · '+(blob.size/1048576).toFixed(0)+'MB');
 }
 window.importAbloop=async f=>{
+  if(busy){P.toast('분리가 끝난 뒤 다시 열어 주세요');return}busy=true;$('sSong').textContent=f.name;
   $('sepOv').classList.add('on');show('공유 파일 여는 중',0,f.name);cancelled=false;
   try{
     const head=new Uint8Array(await f.slice(0,12).arrayBuffer());
@@ -1274,16 +1300,18 @@ window.importAbloop=async f=>{
     P.select(P.tracks.indexOf(t),false);P.renderList();
     P.toast('공유 파일을 열었어요 · 악기 버튼으로 켜고 끄세요');
   }catch(e){if(e.message==='cancel'||cancelled)P.toast('취소했어요');else{console.error(e);P.toast('열기 실패: '+(e.message||e).toString().slice(0,50))}}
-  finally{$('sepOv').classList.remove('on')}
+  finally{busy=false;$('sepOv').classList.remove('on')}
 };
 $('dsExport').onclick=()=>{const t=P.cur();P.closeSheet();if(t&&t.stems)exportStems(t)};
 
 async function run(kind){
   if(busy)return;const src=P.cur();if(!src)return;
-  busy=true;cancelled=false;abort=null;
+  busy=true;busySrc=src;cancelled=false;abort=null;
   let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
-  const wasPlaying=!src.el.paused;src.el.pause();
+  const wasPlaying=!src.el.paused;if(!WEB)src.el.pause();   // web: keep playing while it works
+  $('sSong').textContent=src.title;
   $('sepOv').classList.add('on');show('준비 중',0,'');
+  if(WEB)P.toast('분리하는 동안에도 플레이어를 그대로 쓸 수 있어요');
   try{
     if(WEB){
       if(!WMOD[kind])kind='sc4';
@@ -1313,7 +1341,7 @@ async function run(kind){
       show('마무리 중',100,'');
       // "나머지" = the original minus every named part, so all buttons on = the original song
       const rl=new Float32Array(n),rr=new Float32Array(n);rl.set(L);rr.set(R);
-      for(const k in src2){const x=S[src2[k]];for(let i=0;i<n;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}}
+      for(const k in src2){const x=S[src2[k]];for(let i0=0;i0<n;i0+=1<<19){const i1=Math.min(n,i0+(1<<19));for(let i=i0;i<i1;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}await breathe()}}
       parts=[...Object.keys(src2),'rest'];
       chans=[...Object.values(src2).flatMap(m=>inter(S[m])),...planar(rl,rr)];
     }else{
@@ -1325,14 +1353,16 @@ async function run(kind){
       parts=['drum','bass','rest'];
       chans=[...planar(dl,dr),...planar(bl,br),...planar(rl,rr)];
     }
-    attachStems(src,wavN(chans,n,44100),parts);
-    if(wasPlaying)src.el.play().catch(()=>{});
-    P.toast('분리 완료 · 아래 버튼으로 악기를 켜고 끄세요');
+    const blob=WEB?await wavNA(chans,n,44100):wavN(chans,n,44100);
+    if(!P.tracks.includes(src)){P.toast('곡이 목록에서 빠져서 분리 결과를 저장하지 않았어요');return}
+    attachStems(src,blob,parts);
+    if(!WEB&&wasPlaying)src.el.play().catch(()=>{});
+    P.toast(WEB&&src!==P.cur()?`'${src.title}' 분리 완료 · 그 곡을 열면 악기 버튼이 나와요`:'분리 완료 · 아래 버튼으로 악기를 켜고 끄세요');
   }catch(e){
     if(e.message==='cancel'||cancelled||(e&&e.name==='AbortError')){P.toast('취소했어요');if(WEB)delete webEng[kind]}
     else{console.error(e);if(WEB)delete webEng[kind];P.toast('실패: '+(e.message||e).toString().slice(0,60))}
   }finally{
-    busy=false;abort=null;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
+    busy=false;busySrc=null;abort=null;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
   }
 }
 }
