@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#232324">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>구간반복 플레이어</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -138,6 +141,7 @@ window.CLOCK=(()=>{const fs=[],run=()=>{for(const f of fs){try{f()}catch(e){}}};
     <button class="play" id="playBtn" aria-label="재생/일시정지"><svg id="playIco" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
     <button class="k gray" data-skip="5"><svg class="i"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z" fill="currentColor"/></svg><small>5s</small></button>
   </div>
+  <div class="kbd"><span><b>Space</b>재생</span><span><b>[</b>시작</span><span><b>]</b>끝</span><span><b>←</b><b>→</b>5초</span><span><b>↑</b><b>↓</b>이전·다음 곡</span><span><b>Esc</b>구간 해제</span></div>
 </div>
 <style>
 .plist{flex:none;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 10px;background:#0c0c0d;border-top:1px solid #2a2a2c;scrollbar-width:none}
@@ -1279,5 +1283,62 @@ window.appToggle=()=>{
 };
 }
 </script>
+
+<!-- PC web layout: only in a browser (not the Android app) and on wide screens. Same buttons and features, different arrangement. -->
+<script>
+(function(){if(!window.AndroidFS)document.documentElement.classList.add('web')})();
+/* web only: a tiny service worker adds the isolation headers GitHub Pages can't send, so AI separation can use every CPU core */
+if(!window.AndroidFS&&!window.crossOriginIsolated&&'serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|usercontent/.test(location.host)){
+  navigator.serviceWorker.register('sw.js').then(r=>{
+    let once=false;try{once=sessionStorage.getItem('coi-reload')}catch(e){}
+    const go=()=>{if(once)return;try{sessionStorage.setItem('coi-reload','1')}catch(e){}location.reload()};
+    if(r.active&&!navigator.serviceWorker.controller)go();
+    else navigator.serviceWorker.addEventListener('controllerchange',go);
+  }).catch(()=>{});
+}
+</script>
+<style>
+.kbd{display:none}
+@media (min-width:1000px) and (min-height:560px){
+  html.web .app{display:grid;padding:0}
+  html.web .ctl{display:contents}
+  html.web .kbd{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;color:var(--mute);font-size:12.5px}
+  html.web .kbd b{display:inline-block;min-width:22px;padding:1px 6px;margin-right:4px;border:1px solid #48484c;border-bottom-width:2px;border-radius:5px;color:#d6d6da;font-weight:700;text-align:center}
+  html.web .ttl{font-size:clamp(34px,3.4vw,54px)}
+  html.web .sub{font-size:20px}
+  html.web .tool{cursor:pointer}html.web .tool:hover,html.web .k:hover{background:#2f2f32}
+  html.web .play:hover{background:rgba(98,216,180,.1)}
+  html.web .sheet{left:50%;right:auto;bottom:50%;width:460px;border-radius:20px;transform:translate(-50%,60%);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+  html.web .sheet.on{transform:translate(-50%,50%);opacity:1;pointer-events:auto}
+  html.web .sheet .grab{display:none}
+  html.web .stage{background:#1b1b1c}html.web .stage.vid{background:#000}html.web .cover{background:#1b1b1c}
+
+  /* ---- B: music-app style — playlist sidebar, top tool bar, one control dock at the bottom ---- */
+  html.web .app{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"plist tools" "plist stage" "plist tl" "plist mix" "plist pad"}
+  html.web .plist{grid-area:plist;flex-direction:column;overflow:auto;padding:16px 12px;gap:6px;border:0;border-right:1px solid #2a2a2c}
+  html.web .plist::before{content:"재생목록";font-weight:800;font-size:15px;color:#cfcfd3;padding:4px 6px 10px}
+  html.web .trk{max-width:none;width:100%;height:58px}
+  html.web .tools{grid-area:tools;display:flex!important;justify-content:flex-end;gap:4px;padding:10px 18px;border:0;border-bottom:1px solid #111}
+  html.web .tool{flex-direction:row;height:44px;padding:0 16px;border-radius:12px;gap:8px;font-size:14.5px}
+  html.web .tool svg.i{width:22px;height:22px}
+  html.web .stage{grid-area:stage;margin:16px 22px 0;border-radius:18px}
+  html.web .tl{grid-area:tl;padding:12px 32px 4px}
+  html.web .mix{grid-area:mix;padding:0 32px 6px}
+  html.web .pad{grid-area:pad;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 4px;padding:10px 24px 14px;background:var(--deep)}
+  html.web .r{display:contents}
+  html.web .k{width:84px;height:72px;border-radius:14px}
+  html.web .k small{font-size:13px}
+  html.web .k svg.i{width:30px;height:30px}
+  html.web .pad::before{content:"";order:5;width:1px;height:48px;background:#38383b;margin:0 18px}
+  html.web #prevBtn{order:10}html.web [data-skip="-5"]{order:11}html.web #playBtn{order:12;margin:0 10px}
+  html.web [data-skip="5"]{order:13}html.web #nextBtn{order:14}html.web #stopBtn{order:15}
+  html.web .play{width:76px;height:76px}
+  html.web .kbd{order:20;flex-basis:100%;margin-top:4px}
+  /* metronome: same screen, centred column instead of stretched edge to edge */
+  html.web .metro .mtop,html.web .metro .mbody{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+  html.web .metro .mbody{justify-content:center;gap:22px}
+}
+</style>
 </body>
 </html>
