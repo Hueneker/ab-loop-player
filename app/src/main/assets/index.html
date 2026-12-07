@@ -838,6 +838,7 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
   <p class="lead" id="dLead">곡을 드럼 · 베이스 · 나머지 악기로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 폰 안에서만 처리돼요.</p>
   <div class="dch">
     <button data-mode="split" data-model="bs6" id="dBest"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span><b id="dName" style="font-weight:700">악기 분리하기</b><small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
+    <button data-mode="split" data-model="ht6" id="dLight" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="15" r="3"/></svg><span>가벼운 6악기 분리<small>보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 · 그래픽카드 없어도 돼요 (피아노 · 기타는 덜 깨끗해요)</small></span></button>
     <button data-mode="split" data-model="sc4" id="dFast" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>빠른 4악기 분리<small>보컬 · 드럼 · 베이스 · 나머지 · 가벼운 모델 (그래픽카드 없어도 돼요)</small></span></button>
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
@@ -870,7 +871,7 @@ const IN_APP=location.host==='appassets.androidplatform.net';
 // the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
 const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
 let busy=false,cancelled=false,engine=null,abort=null;
-const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), sc4 = SCNet Small (4 parts)
+const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), ht6 = HTDemucs 6s (6 parts, light), sc4 = SCNet Small (4 parts)
 /* every part the player knows, in the order the buttons are shown */
 const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
 const ORDER=['vocal','piano','guitar','drum','bass','rest'];
@@ -894,8 +895,8 @@ tb.onclick=()=>{
     $('dName').textContent='고품질 6악기 분리';
     $('dSub').textContent=HAS_GPU?'보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 · 그래픽카드로 처리':'이 브라우저는 그래픽카드 가속(WebGPU)을 지원하지 않아 쓸 수 없어요';
     $('dBest').disabled=!HAS_GPU;$('dBest').style.opacity=HAS_GPU?1:.45;
-    $('dFast').hidden=false;
-    $('dNote').textContent='고품질: BS-RoFormer SW(처음 한 번 350~700MB, 곡 길이의 몇 배 시간, 제작 jarredou · 비상업적 이용). 빠른: SCNet Small(처음 한 번 30~50MB).';
+    $('dFast').hidden=false;$('dLight').hidden=false;
+    $('dNote').textContent='고품질: BS-RoFormer SW(처음 한 번 350~700MB, 곡 길이의 몇 배 시간, 제작 jarredou · 비상업적 이용). 가벼운: HTDemucs 6s(처음 한 번 60~110MB). 빠른: SCNet Small(처음 한 번 30~50MB).';
   }
   P.sheet('shDrum');
 };
@@ -1012,7 +1013,7 @@ async function separate(L,R,TR){
 }
 
 /* ---------- web engines (unblend on onnxruntime-web 1.26): only one model is kept loaded at a time ---------- */
-const WMOD={bs6:{id:'bs_roformer_sw',mb:[350,700]},sc4:{id:'scnet_small',mb:[27,48]}};
+const WMOD={bs6:{id:'bs_roformer_sw',mb:[350,700]},ht6:{id:'htdemucs_6s',mb:[56,110]},sc4:{id:'scnet_small',mb:[27,48]}};
 async function loadWeb(kind){
   if(webEng[kind])return webEng[kind];
   for(const k in webEng){try{await webEng[k].unload()}catch(e){}delete webEng[k]}   // free the other model's memory
@@ -1140,7 +1141,7 @@ async function run(kind){
   $('sepOv').classList.add('on');show('준비 중',0,'');
   try{
     if(WEB){
-      if(kind!=='sc4'&&kind!=='bs6')kind='sc4';
+      if(!WMOD[kind])kind='sc4';
       try{await loadWeb(kind)}catch(e){
         if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
         if(kind!=='bs6')throw e;
@@ -1156,7 +1157,7 @@ async function run(kind){
     const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
     let parts,chans;
     if(WEB){
-      const six=kind==='bs6';
+      const six=kind!=='sc4';
       show('악기 분리 중',0,six?'6개 악기로 나누는 중':'4개 악기로 나누는 중');
       abort=new AbortController();const t0=performance.now();
       const res=await webEng[kind].separate(ab,{signal:abort.signal,onProgress:p=>{
