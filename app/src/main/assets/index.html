@@ -837,7 +837,8 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
   <div class="sh"><h3>악기 분리 (AI) · 시험 기능</h3><button class="x" data-close>×</button></div>
   <p class="lead" id="dLead">곡을 드럼 · 베이스 · 나머지 악기로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 폰 안에서만 처리돼요.</p>
   <div class="dch">
-    <button data-mode="split"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>악기 분리하기<small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
+    <button data-mode="split" data-model="bs6" id="dBest"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span><b id="dName" style="font-weight:700">악기 분리하기</b><small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
+    <button data-mode="split" data-model="sc4" id="dFast" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>빠른 4악기 분리<small>보컬 · 드럼 · 베이스 · 나머지 · 가벼운 모델 (그래픽카드 없어도 돼요)</small></span></button>
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
 </div>
@@ -846,7 +847,7 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
   <div class="sh"><h3>악기 분리 결과</h3><button class="x" data-close>×</button></div>
   <p class="lead" id="dsInfo">이 곡의 분리 결과가 기기에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
   <div class="dch">
-    <button id="dsRedo" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>6악기로 다시 분리<small>보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지</small></span></button>
+    <button id="dsRedo" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>다른 모델로 다시 분리<small>지금 결과를 지우고 고품질 6악기 / 빠른 4악기 중에서 다시 골라요</small></span></button>
     <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
   </div>
   <p class="dnote">재생 화면의 드럼 · 베이스 · 나머지 버튼으로 각 악기를 켜고 끌 수 있어요.</p>
@@ -868,12 +869,15 @@ const P=window.ABP;
 const IN_APP=location.host==='appassets.androidplatform.net';
 // the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
 const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
-let busy=false,cancelled=false,engine=null,engine6=null,abort=null;
+let busy=false,cancelled=false,engine=null,abort=null;
+const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), sc4 = SCNet Small (4 parts)
 /* every part the player knows, in the order the buttons are shown */
 const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
 const ORDER=['vocal','piano','guitar','drum','bass','rest'];
-/* web version on a computer with WebGPU: 6-part BS-RoFormer; the app (and browsers without WebGPU): drums / bass / rest with HTDemucs */
-const WEB6=!IN_APP&&CAN_SEP&&!!navigator.gpu;
+/* web version: the user picks BS-RoFormer SW (6 parts, needs WebGPU) or SCNet Small (4 parts, light, runs without a GPU too).
+   the app keeps drums / bass / rest with HTDemucs */
+const WEB=!IN_APP&&CAN_SEP;
+const HAS_GPU=!!navigator.gpu;
 
 /* tool-row button */
 const tb=document.createElement('button');tb.className='tool';tb.id='drumBtn';
@@ -885,18 +889,21 @@ tb.onclick=()=>{
   if(!t){P.toast('먼저 곡을 열어 주세요');return}
   if(!CAN_SEP){P.toast('악기 분리는 앱이나 웹 버전에서 돼요');return}
   if(t.stems){openSaved(t);return}
-  if(WEB6){
-    $('dLead').textContent='곡을 보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 6개로 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 이 컴퓨터 안에서만 처리돼요.';
-    $('dSub').textContent='보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 각각 끄고 켜기';
-    $('dNote').textContent='고성능 AI 모델(BS-RoFormer SW, 약 350MB)을 처음 한 번 받아요. 곡 길이와 그래픽 성능에 따라 몇 분 걸릴 수 있어요. 모델: jarredou · 비상업적 이용.';
+  if(WEB){
+    $('dLead').textContent='모델을 골라 곡을 한 번 나눠 두면, 재생 중에 버튼으로 악기를 각각 바로 끄고 켤 수 있어요. 이 컴퓨터 안에서만 처리돼요.';
+    $('dName').textContent='고품질 6악기 분리';
+    $('dSub').textContent=HAS_GPU?'보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 · 그래픽카드로 처리':'이 브라우저는 그래픽카드 가속(WebGPU)을 지원하지 않아 쓸 수 없어요';
+    $('dBest').disabled=!HAS_GPU;$('dBest').style.opacity=HAS_GPU?1:.45;
+    $('dFast').hidden=false;
+    $('dNote').textContent='고품질: BS-RoFormer SW(처음 한 번 350~700MB, 곡 길이의 몇 배 시간, 제작 jarredou · 비상업적 이용). 빠른: SCNet Small(처음 한 번 30~50MB).';
   }
   P.sheet('shDrum');
 };
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
-  const what=WEB6?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
+  const what=WEB?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
   $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
-  $('dsRedo').hidden=!(WEB6&&t.stems.parts.length<6);   // older 3-part result on the web: offer the 6-part model
+  $('dsRedo').hidden=!WEB;   // web: clear this result and pick a model again
   P.sheet('shDrumSaved');
 }
 
@@ -906,7 +913,7 @@ document.querySelector('.tl').after(mix);
 mix.onclick=e=>{const b=e.target.closest('.mx');const t=P.cur();if(!b||!t||!t.stems)return;
   const k=b.dataset.p;setPart(t,k,!t.stems.on[k])};
 
-document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{P.closeSheet();run()});
+document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{if(b.disabled)return;P.closeSheet();run(WEB?b.dataset.model:null)});
 $('shDrum').querySelector('[data-close]').onclick=()=>P.closeSheet();
 $('shDrumSaved').querySelector('[data-close]').onclick=()=>P.closeSheet();
 async function dropStems(t){
@@ -914,7 +921,7 @@ async function dropStems(t){
   t.stems=null;t.el.muted=false;ui();
   try{await store.del(KEY(t));await store.del(OLD(t))}catch(e){}
 }
-$('dsRedo').onclick=async()=>{const t=P.cur();P.closeSheet();if(!t||!t.stems)return;await dropStems(t);run()};
+$('dsRedo').onclick=async()=>{const t=P.cur();P.closeSheet();if(!t||!t.stems)return;await dropStems(t);setTimeout(()=>tb.click(),250)};
 $('dsDel').onclick=async()=>{
   const t=P.cur();P.closeSheet();if(!t||!t.stems)return;
   const s=t.stems;s.st.pause();try{s.src.disconnect();s.mg.disconnect()}catch(e){}URL.revokeObjectURL(s.st.src);
@@ -1004,22 +1011,27 @@ async function separate(L,R,TR){
   return out;
 }
 
-/* ---------- 6-part engine (web only): BS-RoFormer SW through the unblend package, on WebGPU ---------- */
-async function loadEngine6(){
-  if(engine6)return engine6;
+/* ---------- web engines (unblend on onnxruntime-web 1.26): only one model is kept loaded at a time ---------- */
+const WMOD={bs6:{id:'bs_roformer_sw',mb:[350,700]},sc4:{id:'scnet_small',mb:[27,48]}};
+async function loadWeb(kind){
+  if(webEng[kind])return webEng[kind];
+  for(const k in webEng){try{await webEng[k].unload()}catch(e){}delete webEng[k]}   // free the other model's memory
   const U=await import('./unblend/index.js');
-  let f16=false;try{const ad=await navigator.gpu.requestAdapter();if(!ad)throw 0;f16=ad.features.has('shader-f16')}catch(e){throw new Error('nogpu')}
-  const mb=f16?350:700;
+  let gpu=false,f16=false;
+  if(HAS_GPU){try{const ad=await navigator.gpu.requestAdapter();if(ad){gpu=true;f16=ad.features.has('shader-f16')}}catch(e){}}
+  if(kind==='bs6'&&!gpu)throw new Error('nogpu');
+  const M=WMOD[kind],mb=M.mb[f16?0:1];
   show('AI 모델 다운로드',0,`처음 한 번만 받아요 (약 ${mb}MB)`);
   abort=new AbortController();
-  const sep=await U.Separator.load('bs_roformer_sw',{backend:'webgpu',precision:f16?'fp16':'fp32',
+  const sep=await U.Separator.load(M.id,{backend:gpu?'webgpu':'wasm',precision:f16?'fp16':'fp32',
+    numThreads:self.crossOriginIsolated?Math.min(8,navigator.hardwareConcurrency||2):1,
     wasmPaths:new URL('./ort126/',location.href).href,signal:abort.signal,
     onProgress:(ph,got,total,src)=>{
-      if(ph==='compile')show('AI 모델 준비 중',100,'그래픽 카드에 올리는 중… 1분 정도 걸릴 수 있어요');
+      if(ph==='compile')show('AI 모델 준비 중',100,gpu?'그래픽 카드에 올리는 중… 잠시만요':'모델을 준비하는 중… 잠시만요');
       else if(src==='cache')show('AI 모델 불러오는 중',total?got/total*100:100,'저장된 모델을 쓰는 중');
       else show('AI 모델 다운로드',total?got/total*100:0,(got/1048576).toFixed(0)+' / '+((total||mb*1048576)/1048576).toFixed(0)+' MB');
     }});
-  engine6=sep;return sep;
+  webEng[kind]=sep;return sep;
 }
 
 /* one 16-bit WAV holding every part as a channel pair, played as a single stream so the parts can never drift.
@@ -1120,39 +1132,44 @@ function ui(){
   mix.querySelectorAll('.mx').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
 }
 
-async function run(){
+async function run(kind){
   if(busy)return;const src=P.cur();if(!src)return;
   busy=true;cancelled=false;abort=null;
   let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
   const wasPlaying=!src.el.paused;src.el.pause();
   $('sepOv').classList.add('on');show('준비 중',0,'');
   try{
-    let use6=WEB6;
-    if(use6){try{await loadEngine6()}catch(e){
-      if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
-      console.warn('6-part engine unavailable',e);use6=false;engine6=null;
-      P.toast('이 브라우저에선 고성능 모델을 못 써서 드럼 · 베이스 · 나머지로 나눠요');
-    }}
-    if(!use6)await loadEngine();
+    if(WEB){
+      if(kind!=='sc4'&&kind!=='bs6')kind='sc4';
+      try{await loadWeb(kind)}catch(e){
+        if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
+        if(kind!=='bs6')throw e;
+        console.warn('6-part model unavailable',e);delete webEng.bs6;kind='sc4';
+        P.toast('이 컴퓨터에선 고품질 모델을 못 써서 빠른 4악기로 나눠요');
+        await loadWeb(kind);
+      }
+    }else await loadEngine();
     show('곡 읽는 중',0,'음원을 44.1kHz 스테레오로 변환해요');
     const data=await (await fetch(src.url)).arrayBuffer();
     const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:44100});
     const ab=await ac.decodeAudioData(data);ac.close();
     const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
     let parts,chans;
-    if(use6){
-      show('악기 분리 중',0,'그래픽 카드로 6개 악기를 나누는 중');
+    if(WEB){
+      const six=kind==='bs6';
+      show('악기 분리 중',0,six?'6개 악기로 나누는 중':'4개 악기로 나누는 중');
       abort=new AbortController();const t0=performance.now();
-      const res=await engine6.separate(ab,{signal:abort.signal,onProgress:p=>{
+      const res=await webEng[kind].separate(ab,{signal:abort.signal,onProgress:p=>{
         const f=Math.max(0,Math.min(1,p.fraction||0)),el=(performance.now()-t0)/1000;
         show(null,f*100,f>0.03?`남은 시간 약 ${mmss(el/f*(1-f))}`:'처리를 시작해요');
       }});
-      const S=res.stems,map={vocal:'vocals',piano:'piano',guitar:'guitar',drum:'drums',bass:'bass'};
+      const S=res.stems,src2=six?{vocal:'vocals',piano:'piano',guitar:'guitar',drum:'drums',bass:'bass'}:{vocal:'vocals',drum:'drums',bass:'bass'};
       show('마무리 중',100,'');
+      // "나머지" = the original minus every named part, so all buttons on = the original song
       const rl=new Float32Array(n),rr=new Float32Array(n);rl.set(L);rr.set(R);
-      for(const k in map){const x=S[map[k]];for(let i=0;i<n;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}}
-      parts=['vocal','piano','guitar','drum','bass','rest'];
-      chans=[...inter(S.vocals),...inter(S.piano),...inter(S.guitar),...inter(S.drums),...inter(S.bass),...planar(rl,rr)];
+      for(const k in src2){const x=S[src2[k]];for(let i=0;i<n;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}}
+      parts=[...Object.keys(src2),'rest'];
+      chans=[...Object.values(src2).flatMap(m=>inter(S[m])),...planar(rl,rr)];
     }else{
       show('악기 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
       const [[dl,dr],[bl,br]]=await separate(L,R,[0,1]);   // drums, bass; the rest = mix − drums − bass
@@ -1166,8 +1183,8 @@ async function run(){
     if(wasPlaying)src.el.play().catch(()=>{});
     P.toast('분리 완료 · 아래 버튼으로 악기를 켜고 끄세요');
   }catch(e){
-    if(e.message==='cancel'||cancelled||(e&&e.name==='AbortError')){P.toast('취소했어요');if(engine6&&abort)engine6=null}
-    else{console.error(e);if(WEB6)engine6=null;P.toast('실패: '+(e.message||e).toString().slice(0,60))}
+    if(e.message==='cancel'||cancelled||(e&&e.name==='AbortError')){P.toast('취소했어요');if(WEB)delete webEng[kind]}
+    else{console.error(e);if(WEB)delete webEng[kind];P.toast('실패: '+(e.message||e).toString().slice(0,60))}
   }finally{
     busy=false;abort=null;$('sepOv').classList.remove('on');try{lock&&lock.release()}catch(e){}
   }
