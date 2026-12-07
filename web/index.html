@@ -935,8 +935,19 @@ function openSaved(t){
 /* on/off strip under the timeline; its buttons follow the parts of the current song */
 const mix=document.createElement('div');mix.className='mix';mix.id='mix';
 document.querySelector('.tl').after(mix);
+/* click: this part on/off · double-click: only this part (double-click it again: all back on) */
+let preClick=null;   // the on/off state before the first click of a double-click
 mix.onclick=e=>{const b=e.target.closest('.mx');const t=P.cur();if(!b||!t||!t.stems)return;
-  const k=b.dataset.p;setPart(t,k,!t.stems.on[k])};
+  const k=b.dataset.p,s=t.stems;
+  if(e.detail===2){
+    const was=preClick||s.on,solo=s.parts.every(q=>!!was[q]===(q===k));
+    for(const q of s.parts)setPart(t,q,solo?true:q===k);
+    P.toast(solo?'모든 악기를 다시 켰어요':NAMES[k]+'만 듣기 · 다시 더블클릭하면 전부 켜져요');
+    return;
+  }
+  if(e.detail>2)return;
+  preClick={...s.on};
+  setPart(t,k,!s.on[k])};
 
 document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{if(b.disabled)return;P.closeSheet();run(WEB?b.dataset.model:null)});
 $('shDrum').querySelector('[data-close]').onclick=()=>P.closeSheet();
@@ -1164,7 +1175,7 @@ function ui(){
   if(!s)return;
   const pk=s.parts.join();
   mix.classList.toggle('six',s.parts.length>4);
-  if(pk!==lastParts){lastParts=pk;mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true"><i></i>${NAMES[k]}</button>`).join('')}
+  if(pk!==lastParts){lastParts=pk;mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true" title="클릭: 켜기/끄기 · 더블클릭: 이 악기만"><i></i>${NAMES[k]}</button>`).join('')}
   mix.querySelectorAll('.mx').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
 }
 
