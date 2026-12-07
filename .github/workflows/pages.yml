@@ -37,6 +37,14 @@ jobs:
           cp package/dist/ort.webgpu.min.mjs package/dist/ort-wasm-simd-threaded.jsep.mjs package/dist/ort-wasm-simd-threaded.jsep.wasm "$GITHUB_WORKSPACE/_site/ort/"
           rm -rf package && tar xzf demucs-web-1.0.2.tgz
           cp package/src/*.js package/LICENSE "$GITHUB_WORKSPACE/_site/demucs/"
+          # 6-part separation for the web version: unblend (BS-RoFormer SW, MIT code) on onnxruntime-web 1.26.
+          # No bundler here, so point its worker's bare 'onnxruntime-web' import at the copied ORT bundle.
+          rm -rf package && npm pack unblend@1.0.2 onnxruntime-web@1.26.0
+          tar xzf unblend-1.0.2.tgz && cp -r package/dist "$GITHUB_WORKSPACE/_site/unblend" && cp package/LICENSE "$GITHUB_WORKSPACE/_site/unblend/"
+          sed -i "s#from 'onnxruntime-web'#from '../../ort126/ort.bundle.min.mjs'#" "$GITHUB_WORKSPACE/_site/unblend/workers/onnx-worker.js"
+          grep -q "ort126/ort.bundle.min.mjs" "$GITHUB_WORKSPACE/_site/unblend/workers/onnx-worker.js"
+          rm -rf package && tar xzf onnxruntime-web-1.26.0.tgz && mkdir -p "$GITHUB_WORKSPACE/_site/ort126"
+          cp package/dist/ort.bundle.min.mjs package/dist/ort-wasm-simd-threaded.jsep.mjs package/dist/ort-wasm-simd-threaded.jsep.wasm "$GITHUB_WORKSPACE/_site/ort126/"
           touch "$GITHUB_WORKSPACE/_site/.nojekyll"
           ls -la "$GITHUB_WORKSPACE/_site"
 
