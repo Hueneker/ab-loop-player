@@ -5,6 +5,10 @@ name: Build APK
 on:
   push:
     branches: [main, master]
+    # web-only changes (the web version's page and its deploy) don't make a new APK
+    paths-ignore:
+      - 'web/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
