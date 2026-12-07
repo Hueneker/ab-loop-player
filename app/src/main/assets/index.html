@@ -821,18 +821,19 @@ if(recall('view','player')==='metro')show('metro');
 </style>
 <style>
 /* instrument on/off strip: appears under the timeline once the song has been separated */
-.mix{display:none;gap:6px;padding:0 22px 8px}
+.mix{display:none;gap:8px;padding:0 22px 8px}
+html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
 .mix.on{display:flex}
-.mx{flex:1;min-width:0;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--mint);color:#111;background:var(--mint);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.mx{flex:1;height:38px;border-radius:19px;border:1.5px solid var(--mint);color:#111;background:var(--mint);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 .mx.off{background:none;color:#7a7a80;border-color:#4a4a4e;text-decoration:line-through}
 .mx i{width:7px;height:7px;border-radius:50%;background:currentColor}
 </style>
 <div class="sheet dsheet" id="shDrum" role="dialog" aria-label="악기 분리">
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 (AI) · 시험 기능</h3><button class="x" data-close>×</button></div>
-  <p class="lead" id="dLead">곡을 보컬 · 드럼 · 베이스 · 나머지로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 기기 안에서만 처리돼요.</p>
+  <p class="lead" id="dLead">곡을 드럼 · 베이스 · 나머지 악기로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 폰 안에서만 처리돼요.</p>
   <div class="dch">
-    <button data-mode="split"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>악기 분리하기<small id="dSub">원하는 악기만 골라 끄고 켤 수 있어요</small></span></button>
+    <button data-mode="split"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>악기 분리하기<small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
 </div>
@@ -843,7 +844,7 @@ if(recall('view','player')==='metro')show('metro');
   <div class="dch">
     <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
   </div>
-  <p class="dnote">재생 화면의 악기 버튼으로 각 악기를 켜고 끌 수 있어요. 다시 분리하려면 삭제한 뒤 분리하세요.</p>
+  <p class="dnote">재생 화면의 드럼 · 베이스 · 나머지 버튼으로 각 악기를 켜고 끌 수 있어요.</p>
 </div>
 <div class="sepov" id="sepOv" role="alertdialog" aria-label="악기 분리 진행">
   <div class="sepbox">
@@ -866,7 +867,7 @@ let busy=false,cancelled=false,engine=null,engine6=null,abort=null;
 /* every part the player knows, in the order the buttons are shown */
 const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
 const ORDER=['vocal','piano','guitar','drum','bass','rest'];
-/* web version on a computer with WebGPU: 6-part BS-RoFormer; the app (and browsers without WebGPU): 4-part HTDemucs */
+/* web version on a computer with WebGPU: 6-part BS-RoFormer; the app (and browsers without WebGPU): drums / bass / rest with HTDemucs */
 const WEB6=!IN_APP&&CAN_SEP&&!!navigator.gpu;
 
 /* tool-row button */
@@ -881,13 +882,15 @@ tb.onclick=()=>{
   if(t.stems){openSaved(t);return}
   if(WEB6){
     $('dLead').textContent='곡을 보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 6개로 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 이 컴퓨터 안에서만 처리돼요.';
+    $('dSub').textContent='보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 각각 끄고 켜기';
     $('dNote').textContent='고성능 AI 모델(BS-RoFormer SW, 약 350MB)을 처음 한 번 받아요. 곡 길이와 그래픽 성능에 따라 몇 분 걸릴 수 있어요. 모델: jarredou · 비상업적 이용.';
   }
   P.sheet('shDrum');
 };
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
-  $('dsInfo').textContent='이 곡의 분리 결과('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  const what=WEB6?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
+  $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
   P.sheet('shDrumSaved');
 }
 
@@ -1116,7 +1119,7 @@ async function run(){
     if(use6){try{await loadEngine6()}catch(e){
       if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
       console.warn('6-part engine unavailable',e);use6=false;engine6=null;
-      P.toast('이 브라우저에선 고성능 모델을 못 써서 4악기 분리로 진행해요');
+      P.toast('이 브라우저에선 고성능 모델을 못 써서 드럼 · 베이스 · 나머지로 나눠요');
     }}
     if(!use6)await loadEngine();
     show('곡 읽는 중',0,'음원을 44.1kHz 스테레오로 변환해요');
@@ -1140,12 +1143,12 @@ async function run(){
       chans=[...inter(S.vocals),...inter(S.piano),...inter(S.guitar),...inter(S.drums),...inter(S.bass),...planar(rl,rr)];
     }else{
       show('악기 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
-      const [[dl,dr],[bl,br],[vl,vr]]=await separate(L,R,[0,1,3]);   // drums, bass, vocals
+      const [[dl,dr],[bl,br]]=await separate(L,R,[0,1]);   // drums, bass; the rest = mix − drums − bass
       show('마무리 중',100,'');
       const rl=new Float32Array(n),rr=new Float32Array(n);
-      for(let i=0;i<n;i++){rl[i]=L[i]-dl[i]-bl[i]-vl[i];rr[i]=R[i]-dr[i]-br[i]-vr[i]}
-      parts=['vocal','drum','bass','rest'];
-      chans=[...planar(vl,vr),...planar(dl,dr),...planar(bl,br),...planar(rl,rr)];
+      for(let i=0;i<n;i++){rl[i]=L[i]-dl[i]-bl[i];rr[i]=R[i]-dr[i]-br[i]}
+      parts=['drum','bass','rest'];
+      chans=[...planar(dl,dr),...planar(bl,br),...planar(rl,rr)];
     }
     attachStems(src,wavN(chans,n,44100),parts);
     if(wasPlaying)src.el.play().catch(()=>{});
@@ -1395,6 +1398,9 @@ if(!window.AndroidFS&&!window.crossOriginIsolated&&'serviceWorker' in navigator&
   html.web [data-skip="5"]{order:13}html.web #nextBtn{order:14}html.web #stopBtn{order:15}
   html.web .play{width:76px;height:76px}
   html.web .kbd{order:20;flex-basis:100%;margin-top:4px}
+  /* instrument buttons: sized to their names and centred, like the control row below */
+  html.web .mix{justify-content:center;gap:8px}
+  html.web .mx{flex:0 0 auto;height:34px;padding:0 18px;font-size:14px}
   /* metronome: same screen, centred column instead of stretched edge to edge */
   html.web .metro .mtop,html.web .metro .mbody{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
   html.web .metro .mbody{justify-content:center;gap:22px}
