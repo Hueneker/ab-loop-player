@@ -1,0 +1,50 @@
+# Publishes the web version (same player as the app) to GitHub Pages on every push,
+# so anyone can open it in a browser without installing anything:
+#   https://hueneker.github.io/ab-loop-player/
+name: Deploy web version
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/ort _site/demucs /tmp/npm
+          cp app/src/main/assets/index.html _site/index.html
+          cp web/* _site/
+          cd /tmp/npm
+          npm pack onnxruntime-web@1.22.0 demucs-web@1.0.2
+          tar xzf onnxruntime-web-1.22.0.tgz
+          cp package/dist/ort.webgpu.min.mjs package/dist/ort-wasm-simd-threaded.jsep.mjs package/dist/ort-wasm-simd-threaded.jsep.wasm "$GITHUB_WORKSPACE/_site/ort/"
+          rm -rf package && tar xzf demucs-web-1.0.2.tgz
+          cp package/src/*.js package/LICENSE "$GITHUB_WORKSPACE/_site/demucs/"
+          touch "$GITHUB_WORKSPACE/_site/.nojekyll"
+          ls -la "$GITHUB_WORKSPACE/_site"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
