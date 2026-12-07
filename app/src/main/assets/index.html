@@ -839,7 +839,7 @@ if(recall('view','player')==='metro')show('metro');
 <div class="sheet dsheet" id="shDrumSaved" role="dialog" aria-label="저장된 악기 분리">
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 결과</h3><button class="x" data-close>×</button></div>
-  <p class="lead" id="dsInfo">이 곡의 분리 결과가 폰에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
+  <p class="lead" id="dsInfo">이 곡의 분리 결과가 기기에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
   <div class="dch">
     <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
   </div>
@@ -860,6 +860,8 @@ if(recall('view','player')==='metro')show('metro');
 const $=id=>document.getElementById(id);
 const P=window.ABP;
 const IN_APP=location.host==='appassets.androidplatform.net';
+// the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
+const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
 let busy=false,cancelled=false,engine=null;
 /* the three parts, in the order they sit in the stem file (channel pairs 1-2, 3-4, 5-6) */
 const PARTS=[{k:'drum',n:'드럼'},{k:'bass',n:'베이스'},{k:'rest',n:'나머지'}];
@@ -872,13 +874,13 @@ tools.style.gridTemplateColumns=`repeat(${tools.children.length},minmax(0,1fr))`
 tb.onclick=()=>{
   const t=P.cur();
   if(!t){P.toast('먼저 곡을 열어 주세요');return}
-  if(!IN_APP){P.toast('악기 분리는 안드로이드 앱에서만 돼요');return}
+  if(!CAN_SEP){P.toast('악기 분리는 앱이나 웹 버전에서 돼요');return}
   if(t.stems){openSaved(t);return}
   P.sheet('shDrum');
 };
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
-  $('dsInfo').textContent='이 곡의 분리 결과가 폰에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  $('dsInfo').textContent='이 곡의 분리 결과가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
   P.sheet('shDrumSaved');
 }
 
@@ -1042,7 +1044,7 @@ function attachStems(t,blob,fromStore){
 /* keep the stem stream on the original's clock */
 let _sk=0;
 CLOCK.on(()=>{if(++_sk%4)return;
-  for(const t of P.tracks){if(!t._checked&&IN_APP)restore(t);const s=t.stems;if(!s)continue;const m=t.el,a=s.st;
+  for(const t of P.tracks){if(!t._checked&&CAN_SEP)restore(t);const s=t.stems;if(!s)continue;const m=t.el,a=s.st;
     if(m.paused||m.seeking){if(!a.paused&&m.paused)a.pause();continue}
     if(a.paused)a.play().catch(()=>{});
     if(a.seeking)continue;
