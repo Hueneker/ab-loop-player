@@ -1349,7 +1349,8 @@ async function loadTx(){
   if(!window.TK)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='tk.js';sc.onload=ok;sc.onerror=()=>no(new Error('채보 엔진을 불러오지 못했어요'));document.head.appendChild(sc)});
   const ort=await import('./ort126/ort.bundle.min.mjs');ort.env.wasm.wasmPaths=new URL('./ort126/',location.href).href;
   try{ort.env.wasm.numThreads=crossOriginIsolated?Math.min(8,navigator.hardwareConcurrency||4):1}catch(e){}
-  TKS=await TK.load(ort,'./');return TKS;
+  let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}
+  TKS=await TK.load(ort,'./',{gpu});return TKS;
 }
 async function transcribe(t){
   if(busy){P.toast('다른 작업이 끝난 뒤 다시 눌러 주세요');return null}

@@ -74,8 +74,11 @@ async function load(ort,base,opt={}){
   const NPART=8,parts=Promise.all(Array.from({length:NPART},(_,i)=>get('tk_model.p'+i)));
   const [fe,ps,pair]=await Promise.all([fetch(base+'tk_fe.bin').then(r=>r.arrayBuffer()),parts,get('tk_pair.onnx')]);
   FE=parseFE(fe);const m=new Uint8Array(ps.reduce((a,p)=>a+p.length,0));let o=0;for(const p of ps){m.set(p,o);o+=p.length}
-  const so={executionProviders:opt.ep||['wasm'],graphOptimizationLevel:'all'};
-  return {net:await ort.InferenceSession.create(m,so),pair:await ort.InferenceSession.create(pair,so),ort}}
+  const so={executionProviders:['wasm'],graphOptimizationLevel:'all'};
+  let net=null,ep='wasm';
+  if(opt.gpu){try{net=await ort.InferenceSession.create(m,{executionProviders:['webgpu'],graphOptimizationLevel:'all'});ep='webgpu'}catch(e){console.warn('TK webgpu unavailable, using wasm',e);net=null}}
+  if(!net)net=await ort.InferenceSession.create(m,so);
+  return {net,pair:await ort.InferenceSession.create(pair,so),ort,ep}}
 // audio: {ch:[Float32Array,Float32Array], sr:44100}; returns [{t0,t1,p}]
 async function transcribe(S_,audio,onProg,isCancelled){
   const {net,pair,ort}=S_,[c0,c1]=audio.ch,n=c0.length,nS=n+2*PADB;
@@ -109,5 +112,5 @@ async function transcribe(S_,audio,onProg,isCancelled){
   const lastIdx={};const out=[];
   for(const e of all){const j=lastIdx[e.p];if(j!=null&&out[j].end>e.start)out[j].end=e.start;lastIdx[e.p]=out.length;out.push(e)}
   return out.filter(e=>e.start<e.end).map(e=>({t0:+e.start.toFixed(3),t1:+e.end.toFixed(3),p:e.p+21}))}
-root.TK={load,transcribe,FS};
+root.TK={load,transcribe,FS,_features:features,_parseFE:b=>{FE=parseFE(b)}};
 })(typeof window!=='undefined'?window:globalThis);
