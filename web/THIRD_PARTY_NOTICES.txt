@@ -99,9 +99,9 @@ SOFTWARE.
    Copyright (c) Microsoft Corporation. Licensed under the MIT License.
 
 ======================================================================
-5. Basic Pitch (Spotify) — model weights in model.json (earlier transcription engine, no longer used by the piano view)
-   https://github.com/spotify/basic-pitch — Copyright 2022 Spotify AB. Licensed under the Apache License, Version 2.0:
-   http://www.apache.org/licenses/LICENSE-2.0 . The JavaScript runner (nn.js, engine.js) was written for this project.
+5. Basic Pitch (Spotify) — Apache License 2.0, https://github.com/spotify/basic-pitch , Copyright 2022 Spotify AB.
+   engine.js keeps note-decoding code adapted from Basic Pitch; on this site it is used only for chord names in the
+   piano view. The Basic Pitch model weights are no longer included. http://www.apache.org/licenses/LICENSE-2.0
 
 ======================================================================
 6. Oswald font (LP jacket theme) — SIL Open Font License 1.1

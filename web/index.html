@@ -483,8 +483,9 @@ $('fsBtn').onclick=async()=>{
   catch(e){try{(T.pic||T.el).webkitEnterFullscreen()}catch(_){toast('폰을 가로로 돌려 보세요')}}
 };
 document.addEventListener('keydown',e=>{
-  if(document.getElementById('metro')?.classList.contains('on'))return;
+  if(document.getElementById('metro')?.classList.contains('on')&&!document.documentElement.classList.contains('mdock'))return;
   const k=e.key;
+  if(document.documentElement.classList.contains('mdock')&&(k==='m'||k==='M'||k===','||k==='.'||(k==='Escape'&&!openSheet)))return;
   /* Shift+[ / Shift+] cancel the start / end (by key position, so it works on any keyboard layout) */
   if(e.shiftKey&&(e.code==='BracketLeft'||e.code==='BracketRight')){e.preventDefault();$(e.code==='BracketLeft'?'aX':'bX').click();return}
   /* speed: − slower, + faster (0.05 steps), 0 back to x1.00 — Ctrl/⌘ combos are left to the browser's zoom */
@@ -600,6 +601,50 @@ applySpeed(recall('speed',1));showTrack();renderList();
 <style>
 .metro{position:fixed;inset:0;z-index:15;background:#232324;color:#f1f1f2;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);--mb:#62d8b4;--mc:#2b2b2d;--md:#161617}
 .metro.on{display:flex}
+/* LP jacket theme for the metronome */
+html.th-lp .metro{background:#10151c;color:#f1ece0;--mb:#f2b134;--mc:#0a0d12;--md:#1f2833}
+html.th-lp .metro .mcard,html.th-lp .metro .presets{border-radius:0;border-top:4px solid #f2b134}
+html.th-lp .metro .bbar,html.th-lp .metro .bpill,html.th-lp .metro .pre,html.th-lp .metro .nb,html.th-lp .metro .opt{border-radius:0}
+html.th-lp .metro .bpill{color:#0a0d12;font-family:'Oswald',sans-serif}
+html.th-lp .metro .bdots i{border-radius:0;background:#1f2833}
+html.th-lp .metro .bdots i.on{background:#f2b134;color:#0a0d12}
+html.th-lp .metro .bdots i.acc{box-shadow:inset 0 0 0 2px #e2552c}
+html.th-lp .metro .bpm{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:0}
+html.th-lp .metro .bside{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.18em;color:#f2b134}
+html.th-lp .metro .opt .l{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.2em;color:#8d96a3}
+html.th-lp .metro .nb,html.th-lp .metro .pre{font-family:'Oswald',sans-serif}
+html.th-lp .metro .mplay{border:none;border-radius:0;background:#e2552c;color:#0a0d12}
+html.th-lp .metro .pre{background:#18202a}
+html.th-lp .metro .pre.on{outline:none;background:#f2b134;color:#0a0d12}
+html.th-lp .metro .pre.on small{color:#0a0d12}
+html.th-lp .metro .mtop .back{color:#f2b134}
+html.th-lp .metro input.mrange{accent-color:#f2b134}
+html.th-lp .mpop{background:#0a0d12;border-radius:0;border-top:3px solid #f2b134}
+
+.mtitle,.mkeys{display:none}
+@media (min-width:1000px){
+html.web.mdock .metro{left:auto;width:400px;border-left:1px solid #111;box-shadow:-16px 0 40px rgba(0,0,0,.45)}
+html.th-lp.web.mdock .metro{border-left:4px solid #f2b134}
+html.web.mdock .metro .mtop{justify-content:space-between}
+html.web.mdock .metro .mtop .back{font-size:0;width:44px;padding:0;justify-content:center}
+html.web.mdock .metro .mtop .back svg{transform:rotate(180deg)}
+html.web.mdock .metro .mtitle{display:block;font-weight:800;font-size:16px;padding-left:12px}
+html.th-lp.web.mdock .metro .mtitle{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.25em;color:#f2b134}
+html.web.mdock .metro .mbody{max-width:none;padding:0 20px 20px;justify-content:flex-start;gap:16px}
+html.web.mdock .metro .bpm{font-size:76px}
+html.web.mdock .app{margin-right:400px}
+html.web.mdock .mkeys{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#9a9aa0;justify-content:center}
+html.web.mdock .mkeys b{display:inline-block;min-width:20px;padding:1px 5px;margin-right:3px;border-radius:5px;background:#3a3a3d;color:#f1f1f2;font:600 11px/1.4 ui-monospace,Menlo,monospace;text-align:center}
+html.th-lp.web.mdock .mkeys b{border-radius:0;background:#1f2833}
+html.web.mdock .tool{padding:0 9px;gap:5px;font-size:13px;white-space:nowrap}
+html.web.mdock .tools{padding:10px 10px;gap:2px}
+html.web.mdock .kbd{display:none}
+html.web.mdock .pad{gap:6px 2px;padding:10px 10px 14px}
+html.web.mdock .k{width:56px;height:62px}
+html.web.mdock .k small{font-size:10.5px}
+html.web.mdock .play{width:64px;height:64px}
+html.web.mdock #playBtn{margin:0 4px}
+}
 .mtop{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
 .mtop button{width:48px;height:48px;display:grid;place-items:center;color:#f1f1f2;border-radius:12px}
 .mtop button:active{background:var(--mc)}
@@ -655,6 +700,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
 </style>
 <section class="metro" id="metro" aria-label="메트로놈">
   <div class="mtop">
+    <span class="mtitle">메트로놈</span>
     <button id="mBack" class="back" aria-label="구간반복 플레이어로 돌아가기"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg>구간반복</button>
   </div>
   <div class="mbody">
@@ -679,6 +725,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
     </div>
     <div class="presets" id="mPre"></div>
     <p class="mhint">프리셋을 길게 누르면 지금 BPM으로 저장돼요</p>
+    <div class="mkeys"><span><b>M</b>시작 · 정지</span><span><b>,</b><b>.</b>BPM ±1</span><span><b>Esc</b>패널 닫기</span></div>
   </div>
 </section>
 <div class="mpopscrim" id="mPopScrim"></div>
@@ -696,9 +743,12 @@ const openMenu=()=>{drawer.classList.add('on');dscrim.classList.add('on')};
 const closeMenu=()=>{drawer.classList.remove('on');dscrim.classList.remove('on')};
 const mb=document.createElement('button');mb.className='menuBtn';mb.id='menuBtn';mb.setAttribute('aria-label','메뉴');
 mb.innerHTML='<svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-$('metroBtn').onclick=()=>show('metro');$('mBack').onclick=()=>show('player');dscrim.onclick=closeMenu;
+$('metroBtn').onclick=()=>show(DOCK()&&$('metro').classList.contains('on')?'player':'metro');$('mBack').onclick=()=>show('player');dscrim.onclick=closeMenu;
+const DOCK=()=>document.documentElement.classList.contains('web')&&matchMedia('(min-width:1000px)').matches;
 function show(v){
   $('metro').classList.toggle('on',v==='metro');
+  const dk=v==='metro'&&DOCK();document.documentElement.classList.toggle('mdock',dk);
+  $('mBack').setAttribute('aria-label',dk?'메트로놈 패널 닫기':'구간반복 플레이어로 돌아가기');
   document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
   store('view',v);closeMenu();
 }
@@ -840,6 +890,15 @@ $('mPlay').onclick=()=>M.on?stop():start();
 
 /* ---------- controls ---------- */
 document.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>setBpm(Math.round(M.bpm)+Number(b.dataset.bd)));
+document.addEventListener('keydown',e=>{
+  if(!document.documentElement.classList.contains('mdock')||e.ctrlKey||e.metaKey||e.altKey)return;
+  const tg=e.target;if(tg&&(tg.tagName==='INPUT'&&tg.type!=='range'||tg.tagName==='TEXTAREA'))return;
+  const k=e.key;
+  if(k==='m'||k==='M'){e.preventDefault();M.on?stop():start()}
+  else if(k===','||k==='.'){e.preventDefault();setBpm(Math.round(M.bpm)+(k===','?-1:1))}
+  else if(k==='Escape'&&!document.querySelector('.sheet.on')&&!$('mPop').classList.contains('on')){show('player')}
+});
+matchMedia('(min-width:1000px)').addEventListener('change',()=>{if($('metro').classList.contains('on'))show('metro')});
 $('mRange').oninput=e=>setBpm(Number(e.target.value));
 
 let pressT=null,longDone=false;
