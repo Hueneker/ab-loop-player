@@ -7,7 +7,7 @@ This site is a non-commercial practice tool. Audio is processed only in your own
 Please do not redistribute separated stems or .abloop files of copyrighted music.
 
 ======================================================================
-1. Transkun — piano transcription model and method (tk.js, tk_model.part1/2, tk_pair.onnx, tk_fe.bin)
+1. Transkun — piano transcription model and method (tk.js, tk_model.p0–p7, tk_pair.onnx, tk_fe.bin)
    https://github.com/Yujia-Yan/Skipping-The-Frame-Level  (pip: transkun 2.0.1)
    Y. Yan, Z. Duan, "Scoring intervals using non-hierarchical transformer for automatic piano transcription", ISMIR 2024.
    The weights were converted to ONNX (fp16 storage) and the decoding was ported to JavaScript for this site.
