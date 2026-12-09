@@ -1116,6 +1116,23 @@ html.th-lp .fd .lim{border-radius:0}
 .fd .ms{display:flex;gap:4px}.fd .ms button{width:26px;height:24px;border-radius:6px;background:#38383b;font-size:11px;font-weight:800;color:#ddd}
 .fd .ms button.on{background:var(--mint);color:#111}
 .fd.off .ft i{background:#5a5a5e}.fd.off .nm,.fd.off .pc{opacity:.5}
+#gv{position:absolute;inset:0;z-index:6;display:none;background:#101116;border-radius:inherit;overflow:hidden;grid-template-rows:minmax(0,1fr) auto}
+#gv.on{display:grid}
+#gv .neck{padding:52px 24px 0;min-height:0;display:grid;align-items:center}
+#gv .neck svg{width:100%;height:100%;max-height:300px}
+#gv .wood{fill:#1c1c20}#gv .inl{fill:#3a3a40}#gv .fret{stroke:#55555c;stroke-width:2}#gv .nut{fill:#cfcfd3}#gv .str{stroke:#a9a9b0}
+#gv .sn{fill:#8a8a92;font:700 14px system-ui,sans-serif}#gv .fn{fill:#6a6a72;font:13px system-ui,sans-serif;text-anchor:middle}
+#gv .dot{fill:var(--mint)}#gv .dn{fill:#111;font:900 13px system-ui,sans-serif;text-anchor:middle}
+#gv .chord{position:absolute;left:14px;top:10px;font:800 26px/1.1 "Noto Sans KR",system-ui,sans-serif;color:#fff;pointer-events:none}
+#gv .chord small{display:block;font:600 11px "Noto Sans KR",system-ui,sans-serif;color:#9a9ca4;margin-bottom:2px}
+#gv .tag{position:absolute;right:52px;top:14px;font:600 11px "Noto Sans KR",system-ui,sans-serif;color:#9a9ca4;background:rgba(255,255,255,.07);padding:4px 9px;border-radius:99px;pointer-events:none}
+#gv .x{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:20px;line-height:1}
+#gv .strip{display:flex;gap:6px;justify-content:center;padding:6px 12px 14px;font:700 15px system-ui,sans-serif;min-height:46px}
+#gv .strip span{min-width:74px;text-align:center;padding:7px 6px;border-radius:8px;background:rgba(255,255,255,.05);color:#b8b8be}
+#gv .strip span.p{opacity:.4}#gv .strip span.on{background:var(--mint);color:#111}
+html.th-lp #gv{background:#0a0d12}html.th-lp #gv .wood{fill:#1a2230}html.th-lp #gv .dot{fill:#f2b134}html.th-lp #gv .strip span.on{background:#f2b134}
+html.th-lp #gv .strip span,html.th-lp #gv .tag,html.th-lp #gv .x{border-radius:0}html.th-lp #gv .chord{font-family:Oswald,sans-serif}
+@media (max-width:999px){#gv .neck{padding:48px 4px 0}#gv .chord{font-size:19px;left:10px;top:6px}#gv .tag{display:none}#gv .strip{padding:4px 6px 8px}#gv .strip span{min-width:0;flex:1;font-size:12px;padding:5px 2px}#gv .strip span:nth-child(n+6){display:none}}
 .fd .pvb{margin-top:2px;width:100%;height:26px;border-radius:7px;background:#38383b;color:#ddd;font-size:11px;font-weight:800;white-space:nowrap}
 .fd .pvb.on{background:var(--mint);color:#111}
 /* piano performance view: falling notes + keyboard over the stage */
@@ -1159,6 +1176,7 @@ html.th-lp .fd .lim{border-radius:0}
   <p class="lead">비상업 개인 연습용 도구예요. 음원은 서버로 보내지 않고 이 기기 안에서만 처리해요. <b>저작권이 있는 곡의 분리 결과나 공유 파일(.abloop)은 다른 사람에게 배포하지 마세요.</b></p>
   <ul class="credits">
     <li><b>피아노 채보</b> · Transkun (Yujia Yan, MIT) — 웹용으로 변환해 사용</li>
+    <li><b>기타 채보</b> · Xavier Riley 외의 고해상도 기타 채보 모델 (hf_midi_transcription, MIT · GAPS 클래식 기타 데이터로 학습) — 웹용으로 변환해 사용. 코드 근음은 베이스 트랙에서 직접 찾아요</li>
     <li><b>악기 분리</b> · unblend (MIT) 위에서 HTDemucs · BS-RoFormer SW 실행. 이 모델 가중치에는 따로 주어진 라이선스가 없어서, 이 사이트에 올려 두지 않고 원래 배포처에서 바로 받아요</li>
     <li><b>실행 엔진</b> · ONNX Runtime Web (Microsoft, MIT) · demucs-web (MIT)</li>
     <li><b>글꼴</b> · Oswald (SIL OFL 1.1)</li>
@@ -1231,6 +1249,7 @@ document.querySelector('.tl').after(mix);
 let preClick=null;   // the on/off state before the first click of a double-click
 function soloPart(t,k){const s=t.stems,solo=s.parts.every(q=>!!s.on[q]===(q===k));for(const q of s.parts)setPart(t,q,solo?true:q===k);return !solo}
 mix.onclick=e=>{const t=P.cur();if(!t||!t.stems)return;
+  if(e.target.closest('.gvb')){GV.open?gvClose():gvOpen(t);return}
   if(e.target.closest('.pvb')){PV.open?pvClose():pvOpen(t);return}
   if(e.target.closest('.mxtgl')){mxOpen=!mxOpen;try{localStorage.setItem('abloop.mixer',mxOpen?'1':'0')}catch(x){}ui();return}
   const ms=e.target.closest('.ms button');
@@ -1455,6 +1474,7 @@ function attachStems(t,blob,parts,fromStore){
 let _sk=0;
 CLOCK.on(()=>{if(++_sk%4)return;
   if(PV.open&&(!P.cur()||P.cur().key!==PV.key||!P.cur().stems))pvClose();
+  if(GV.open&&(!P.cur()||P.cur().key!==GV.key||!P.cur().stems))gvClose();
   for(const t of P.tracks){if(!t._checked&&CAN_SEP)restore(t);const s=t.stems;if(!s)continue;const m=t.el,a=s.st;
     if(m.paused||m.seeking){if(!a.paused&&m.paused)a.pause();continue}
     if(a.paused)a.play().catch(()=>{});
@@ -1486,7 +1506,7 @@ let lastUi='',lastParts='';
 function ui(){
   const t=P.cur(),s=t&&t.stems;
   tb.classList.toggle('dis',!!(t&&t.yt));
-  const key=s?s.parts.map(k=>k+(+s.on[k])+':'+(s.vol[k]??1)).join('')+mxOpen+PV.open+':'+(P.vol?P.vol():1):'-';
+  const key=s?s.parts.map(k=>k+(+s.on[k])+':'+(s.vol[k]??1)).join('')+mxOpen+PV.open+GV.open+':'+(P.vol?P.vol():1):'-';
   if(key===lastUi)return;lastUi=key;
   mix.classList.toggle('on',!!s);
   tb.classList.toggle('hot',!!s);
@@ -1497,7 +1517,7 @@ function ui(){
   if(pk!==lastParts){lastParts=pk;
     mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true" title="클릭: 켜기/끄기 · 더블클릭: 이 악기만"><i></i>${NAMES[k]}</button>`).join('')
       +`<button class="mx mxtgl" aria-expanded="false" title="악기별 음량 (믹서)"><span class="tx">믹서 </span><span class="ar">▼</span></button>`
-      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="200" title="전체 음량 (키보드 ↑↓와 같아요) · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span></div></div>`;
+      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}${k==='guitar'&&WEB&&s.parts.includes('bass')?'<button class="pvb gvb" title="분리된 기타 트랙을 채보해서 기타 지판으로 보여줘요 (코드 근음은 베이스 트랙에서)">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="200" title="전체 음량 (키보드 ↑↓와 같아요) · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span></div></div>`;
   }
   mix.querySelectorAll('.mx[data-p]').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
   mix.classList.toggle('mxopen',mxOpen);
@@ -1506,7 +1526,8 @@ function ui(){
     if(k==='_m')return;
     f.classList.toggle('off',!on);const fi=f.querySelector('.ft i');fi.style.height=v*50+'%';fi.classList.toggle('boost',v>1);if(v>1)fi.style.setProperty('--k',(100/v)+'%');f.querySelector('.ft u').style.bottom=v*50+'%';
     const pc=f.querySelector('.pc');pc.textContent=Math.round(v*100)+'%';pc.classList.toggle('bst',v>1);f.querySelector('.ft').setAttribute('aria-valuenow',Math.round(v*100));
-    const pb=f.querySelector('.pvb');if(pb){pb.classList.toggle('on',PV.open);pb.textContent=PV.open?'연주보기 끄기':'연주보기'}
+    const pb=f.querySelector('.pvb:not(.gvb)');if(pb){pb.classList.toggle('on',PV.open);pb.textContent=PV.open?'연주보기 끄기':'연주보기'}
+    const gb=f.querySelector('.gvb');if(gb){gb.classList.toggle('on',GV.open);gb.textContent=GV.open?'연주보기 끄기':'연주보기'}
     f.querySelector('[data-a=m]').classList.toggle('on',!on);f.querySelector('[data-a=s]').classList.toggle('on',solo&&s.parts.length>1);});
   {const mf=mix.querySelector('.fd.master');if(mf){const v=P.vol?P.vol():1,fi=mf.querySelector('.ft i'),pc=mf.querySelector('.pc');fi.style.height=v*50+'%';fi.classList.toggle('boost',v>1);if(v>1)fi.style.setProperty('--k',(100/v)+'%');mf.querySelector('.ft u').style.bottom=v*50+'%';pc.textContent=Math.round(v*100)+'%';pc.classList.toggle('bst',v>1);mf.querySelector('.ft').setAttribute('aria-valuenow',Math.round(v*100))}}
 }
@@ -1578,6 +1599,7 @@ async function transcribe(t){
 }
 async function pvOpen(t){
   if(!t||!t.stems||!t.stems.parts.includes('piano'))return;
+  if(GV.open)gvClose();
   let notes=PV.key===t.key?PV.notes:null;
   if(!notes){try{notes=await store.get('tknotes:'+t.key)}catch(e){}}
   if(!notes){notes=await transcribe(t);if(!notes)return}
@@ -1621,6 +1643,86 @@ function pvDraw(){
   for(let p=PV.lo;p<=PV.hi;p++){const k=K[p];if(!k||!k.b)continue;g.fillStyle=on.get(p)||'#1b1c22';g.fillRect(k.x,top,k.w,KH*.62)}
   const now=performance.now();
   if(window.Engine&&now-PV.chordAt>180){PV.chordAt=now;$('pvChord').textContent=Engine.chordAt(N,pos,0.5,PV.fifths)||'–'}
+}
+
+
+/* ---------- guitar view (web) ----------
+   The separated guitar track is transcribed with a guitar model (gtr.js + ONNX), the separated bass track gives the
+   chord roots (YIN), and chords are named from the guitar voicing read against that root. Shown on a fretboard. */
+const GV={open:false,key:null,G:null,B:null,track:null,raf:0,prev:5,last:''};window.ABGV=GV;
+const gvEl=document.createElement('div');gvEl.id='gv';
+const GSN=['E','B','G','D','A','E'],GNM=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+{const x0=70,x1=980,fx=f=>x0+(x1-x0)*(1-Math.pow(2,-f/12))/(1-Math.pow(2,-15/12)),y=s=>30+s*34;
+ let g=`<rect x="${x0}" y="${y(0)-14}" width="${x1-x0}" height="${y(5)-y(0)+28}" rx="6" class="wood"/>`;
+ for(const m of [3,5,7,9,15])g+=`<circle cx="${(fx(m-1)+fx(m))/2}" cy="${(y(2)+y(3))/2}" r="7" class="inl"/>`;
+ g+=`<circle cx="${(fx(11)+fx(12))/2}" cy="${(y(1)+y(2))/2}" r="7" class="inl"/><circle cx="${(fx(11)+fx(12))/2}" cy="${(y(3)+y(4))/2}" r="7" class="inl"/>`;
+ for(let f=1;f<=15;f++)g+=`<line x1="${fx(f)}" y1="${y(0)-14}" x2="${fx(f)}" y2="${y(5)+14}" class="fret"/>`;
+ g+=`<rect x="${x0-4}" y="${y(0)-14}" width="8" height="${y(5)-y(0)+28}" class="nut"/>`;
+ for(let s=0;s<6;s++)g+=`<line x1="${x0-30}" y1="${y(s)}" x2="${x1}" y2="${y(s)}" class="str" stroke-width="${1+s*0.45}"/><text x="${x0-52}" y="${y(s)+5}" class="sn">${GSN[s]}</text>`;
+ for(const f of [3,5,7,9,12,15])g+=`<text x="${(fx(f-1)+fx(f))/2}" y="${y(5)+36}" class="fn">${f}</text>`;
+ GV.fx=fx;GV.y=y;GV.x0=x0;
+ gvEl.innerHTML=`<div class="neck"><svg viewBox="0 0 1000 270"><defs><filter id="gvg"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${g}<g id="gvDots"></g></svg></div><div class="strip" id="gvStrip"></div><div class="chord"><small>지금 코드</small><span id="gvChord">–</span></div><div class="tag">기타 분리 트랙 채보 · 근음은 베이스</div><button class="x" id="gvX" aria-label="기타 연주보기 닫기" title="연주보기 닫기">×</button>`;}
+document.getElementById('stage').appendChild(gvEl);
+$('gvX').onclick=()=>gvClose();
+let GTS=null;
+async function loadGt(){
+  if(GTS)return GTS;
+  if(!window.GT)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='gtr.js';sc.onload=ok;sc.onerror=()=>no(new Error('기타 채보 엔진을 불러오지 못했어요'));document.head.appendChild(sc)});
+  const ort=await import('./ort126/ort.bundle.min.mjs');ort.env.wasm.wasmPaths=new URL('./ort126/',location.href).href;
+  try{ort.env.wasm.numThreads=crossOriginIsolated?Math.min(8,navigator.hardwareConcurrency||4):1}catch(e){}
+  let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}
+  GTS=await GT.load(ort,'./',{gpu});return GTS;
+}
+async function stemMono(t,part,sr){   // one separated part, mixed to mono and resampled
+  const w=readWav(await (await fetch(t.stems.st.src)).arrayBuffer()),pi=t.stems.chParts.indexOf(part),m=new Float32Array(w.n);
+  for(let i=0,j=pi*2;i<w.n;i++,j+=w.C)m[i]=(w.pcm[j]+w.pcm[j+1])/65534;
+  const oc=new OfflineAudioContext(1,Math.ceil(w.n*sr/w.sr),sr),b=oc.createBuffer(1,w.n,w.sr);b.copyToChannel(m,0);
+  const sn=oc.createBufferSource();sn.buffer=b;sn.connect(oc.destination);sn.start();return (await oc.startRendering()).getChannelData(0);
+}
+async function transcribeGuitar(t){
+  if(busy){P.toast('다른 작업이 끝난 뒤 다시 눌러 주세요');return null}
+  busy=true;busySrc=t;cancelled=false;$('sSong').textContent=t.title;$('sepOv').classList.add('on');show('기타 채보 준비 중',0,GTS?'':'처음 한 번 기타 채보 모델(약 25MB)을 받아요');
+  try{
+    await loadGt();
+    show('기타 · 베이스 트랙 읽는 중',0,'');
+    const g=await stemMono(t,'guitar',GT.SR),b=await stemMono(t,'bass',8000);
+    const t0=performance.now();show('기타 채보 중',0,'처리를 시작해요');
+    const G=await GT.transcribe(GTS,g,f=>{if(cancelled)return;const el=(performance.now()-t0)/1000;show('기타 채보 중',f*90,`남은 시간 약 ${mmss(el/f*(1-f))}`)},()=>cancelled);
+    if(cancelled)throw new Error('cancel');
+    show('베이스 근음 찾는 중',92,'');await new Promise(r=>setTimeout(r,30));
+    const B=GT.yinNotes(b,8000);
+    const r={G,B};try{await store.put('gtnotes:'+t.key,r)}catch(e){}
+    return r;
+  }catch(e){if(e.message==='cancel'||cancelled)P.toast('취소했어요');else{console.error(e);P.toast('기타 채보 실패: '+(e.message||e).toString().slice(0,50))}return null}
+  finally{busy=false;busySrc=null;$('sepOv').classList.remove('on')}
+}
+async function gvOpen(t){
+  if(!t||!t.stems||!t.stems.parts.includes('guitar')||!t.stems.parts.includes('bass'))return;
+  if(PV.open)pvClose();
+  let r=GV.key===t.key&&GV.G?{G:GV.G,B:GV.B}:null;
+  if(!r){try{r=await store.get('gtnotes:'+t.key)}catch(e){}}
+  if(!r){r=await transcribeGuitar(t);if(!r)return}
+  if(!window.GT)try{await loadGt()}catch(e){}
+  GV.key=t.key;GV.G=r.G;GV.B=r.B;GV.track=GT.chordTrack(r.G,r.B,t.dur||1e9);GV.last='';GV.prev=5;
+  GV.open=true;gvEl.classList.add('on');
+  if(mxOpen){mxOpen=false;try{localStorage.setItem('abloop.mixer','0')}catch(e){}}
+  ui();cancelAnimationFrame(GV.raf);GV.raf=requestAnimationFrame(gvDraw);
+  if(!r.G.length)P.toast('기타 음을 거의 찾지 못했어요');
+}
+function gvClose(forget){GV.open=false;gvEl.classList.remove('on');cancelAnimationFrame(GV.raf);if(forget){GV.key=null;GV.G=null;GV.B=null}ui()}
+function gvDraw(){
+  if(!GV.open)return;GV.raf=requestAnimationFrame(gvDraw);
+  const t=P.cur();if(!t)return;const now=t.el.currentTime;
+  const ps=[];for(const n of GV.G){if(n.t0>now+0.02)break;if(Math.max(n.t1,n.t0+0.15)>now)ps.push(n.p)}
+  const tr=GV.track;let ci=-1;for(let i=0;i<tr.length;i++){if(tr[i].t0>now+0.03)break;ci=i}
+  const cur=ci>=0&&now<tr[ci].t1+0.5?tr[ci]:null;
+  const key=ps.join(',')+'|'+ci+'|'+(cur?1:0);if(key===GV.last)return;GV.last=key;
+  const pos=GT.place(ps,GV.prev);const fr=pos.map(n=>n.f).filter(f=>f>0);if(fr.length)GV.prev=Math.min(...fr);
+  let d='';for(const n of pos){const cx=n.f===0?GV.x0-18:(GV.fx(n.f-1)+GV.fx(n.f))/2;d+=`<circle cx="${cx}" cy="${GV.y(n.s)}" r="15" class="dot" filter="url(#gvg)"/><text x="${cx}" y="${GV.y(n.s)+5}" class="dn">${GNM[n.p%12]}</text>`}
+  $('gvDots').innerHTML=d;
+  $('gvChord').textContent=cur?cur.c:'–';
+  const a=Math.max(0,ci-2),list=tr.slice(a,a+8);
+  $('gvStrip').innerHTML=list.map((s,k)=>`<span class="${a+k===ci?'on':a+k<ci?'p':''}">${s.c}</span>`).join('');
 }
 
 /* ---------- share: export a separated song as one .abloop file, import it anywhere (web or app) ----------

@@ -104,6 +104,15 @@ SOFTWARE.
    piano view. The Basic Pitch model weights are no longer included. http://www.apache.org/licenses/LICENSE-2.0
 
 ======================================================================
+7. Guitar transcription — gtr.js, gtr_model_00–07.bin
+   Checkpoint "guitar-gaps" from hf_midi_transcription by Xavier Riley (https://github.com/xavriley/hf_midi_transcription),
+   declared MIT. Model and method: X. Riley, D. Edwards, S. Dixon, "High Resolution Guitar Transcription via Domain
+   Adaptation", ICASSP 2024; trained on the GAPS classical guitar dataset (X. Riley, Z. Guo, D. Edwards, S. Dixon, ISMIR 2024).
+   Architecture and post-processing follow Q. Kong et al., "High-resolution piano transcription with pedals by regressing
+   onset and offset times" (piano_transcription_inference, MIT). Converted to ONNX (8-bit weight storage) and the post-processing
+   ported to JavaScript for this site. Bass roots come from a YIN pitch tracker written for this site.
+
+======================================================================
 6. Oswald font (LP jacket theme) — SIL Open Font License 1.1
 ----------------------------------------------------------------------
 Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
