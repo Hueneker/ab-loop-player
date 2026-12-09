@@ -15,7 +15,8 @@ async function load(ort,base,opt={}){
   const ps=await Promise.all(Array.from({length:NPART},(_,i)=>get('gtr_model_'+String(i).padStart(2,'0')+'.bin')));
   const m=new Uint8Array(ps.reduce((a,p)=>a+p.length,0));let o=0;for(const p of ps){m.set(p,o);o+=p.length}
   let net=null,ep='wasm';
-  if(opt.gpu){try{net=await ort.InferenceSession.create(m,{executionProviders:['webgpu'],graphOptimizationLevel:'all'});ep='webgpu'}catch(e){net=null}}
+  // the CPU (wasm) path is ~10x faster than WebGPU for this GRU model, so WebGPU is used only if asked for explicitly
+  if(opt.gpu==='force'){try{net=await ort.InferenceSession.create(m,{executionProviders:['webgpu'],graphOptimizationLevel:'all'});ep='webgpu'}catch(e){net=null}}
   if(!net)net=await ort.InferenceSession.create(m,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
   return {net,ort,ep};
 }
