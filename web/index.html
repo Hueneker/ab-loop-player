@@ -287,7 +287,7 @@ function addFiles(files){
   if(!files.length)return;
   const first=tracks.length;
   for(const f of files){
-    const el=document.createElement('audio');el.preload='auto';try{el.volume=vol}catch(e){}
+    const el=document.createElement('audio');el.preload='auto';try{el.volume=Math.min(1,vol)}catch(e){}
     const base=f.name.replace(/\.[^.]+$/,''),parts=base.split(/\s+-\s+/);
     const t={el,url:URL.createObjectURL(f),key:'abloop:'+f.name+':'+f.size,
       title:parts.length>1?parts.slice(1).join(' - '):base,sub:parts.length>1?parts[0]:'',
@@ -329,7 +329,7 @@ class YTEl extends EventTarget{
   get playbackRate(){return this._rate}
   set playbackRate(r){const q=YT_RATES.reduce((a,b)=>Math.abs(b-r)<Math.abs(a-r)?b:a,1);if(this._ready&&q!==this._rate){this._t=this.currentTime;this._at=performance.now()}this._rate=q;this.post('setPlaybackRate',[q])}
   get volume(){return this._vol}
-  set volume(v){this._vol=v;this.post('setVolume',[Math.round(v*100)])}
+  set volume(v){this._vol=Math.min(1,v);this.post('setVolume',[Math.round(this._vol*100)])}
   get muted(){return this._muted}
   set muted(m){this._muted=!!m;this.post(m?'mute':'unMute')}
   play(){if(!this._loaded)this._want=true;this.post('playVideo');return Promise.resolve()}
@@ -606,10 +606,13 @@ if('mediaSession' in navigator){
 }
 
 /* master volume (↑/↓ on the web): plain songs use the element volume, separated songs a gain after the mixer */
-let vol=Math.min(1,Math.max(0,Number(recall('vol',1))||0));
+let vol=Math.min(2,Math.max(0,Number(recall('vol',1))||0));
+/* 0–200%: above 100% only separated songs get louder (their sound runs through the mixer and its limiter);
+   plain files and YouTube stop at the browser's 100% */
 function setVol(v,quiet){
-  vol=Math.round(Math.min(1,Math.max(0,v))*100)/100;store('vol',vol);
-  for(const t of tracks)t.el.volume=vol;
+  const top=T&&T.stems?2:1;
+  vol=Math.round(Math.min(top,Math.max(0,v))*100)/100;store('vol',vol);
+  for(const t of tracks)t.el.volume=Math.min(1,vol);
   window.dispatchEvent(new Event('abvol'));
   if(!quiet)toast(vol?'음량 '+Math.round(vol*100)+'%':'음소거');
 }
@@ -1095,7 +1098,6 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
 .mt i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,#3fd08f 0 60%,#e6d34a 60% 85%,#e4573d 85% 100%);background-size:100% 122px;background-position:bottom}
 .mt em{position:absolute;left:0;right:0;height:2px;background:#fff;opacity:.85;bottom:0}
 .fd.master{background:#232325;border:1px solid #4a4a4e;margin-left:8px}
-.fd.master .ft::after{display:none}
 .fd .lim{font-size:10.5px;color:var(--mute);border:1px solid #4a4a4e;border-radius:6px;padding:2px 6px;line-height:1.2}
 .fd .lim.on{color:#111;background:#f2a33a;border-color:#f2a33a}
 html.th-lp .fd.master{border:none;border-top:4px solid #f2b134;border-radius:0}
@@ -1496,7 +1498,7 @@ function ui(){
   if(pk!==lastParts){lastParts=pk;
     mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true" title="클릭: 켜기/끄기 · 더블클릭: 이 악기만"><i></i>${NAMES[k]}</button>`).join('')
       +`<button class="mx mxtgl" aria-expanded="false" title="악기별 음량 (믹서)"><span class="tx">믹서 </span><span class="ar">▼</span></button>`
-      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="100" title="전체 음량 (키보드 ↑↓와 같아요) · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span></div></div>`;
+      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="200" title="전체 음량 (키보드 ↑↓와 같아요) · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span></div></div>`;
   }
   mix.querySelectorAll('.mx[data-p]').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
   mix.classList.toggle('mxopen',mxOpen);
@@ -1507,14 +1509,14 @@ function ui(){
     const pc=f.querySelector('.pc');pc.textContent=Math.round(v*100)+'%';pc.classList.toggle('bst',v>1);f.querySelector('.ft').setAttribute('aria-valuenow',Math.round(v*100));
     const pb=f.querySelector('.pvb');if(pb){pb.classList.toggle('on',PV.open);pb.textContent=PV.open?'연주보기 끄기':'연주보기'}
     f.querySelector('[data-a=m]').classList.toggle('on',!on);f.querySelector('[data-a=s]').classList.toggle('on',solo&&s.parts.length>1);});
-  {const mf=mix.querySelector('.fd.master');if(mf){const v=P.vol?P.vol():1;mf.querySelector('.ft i').style.height=v*100+'%';mf.querySelector('.ft u').style.bottom=v*100+'%';mf.querySelector('.pc').textContent=Math.round(v*100)+'%';mf.querySelector('.ft').setAttribute('aria-valuenow',Math.round(v*100))}}
+  {const mf=mix.querySelector('.fd.master');if(mf){const v=P.vol?P.vol():1,fi=mf.querySelector('.ft i'),pc=mf.querySelector('.pc');fi.style.height=v*50+'%';fi.classList.toggle('boost',v>1);if(v>1)fi.style.setProperty('--k',(100/v)+'%');mf.querySelector('.ft u').style.bottom=v*50+'%';pc.textContent=Math.round(v*100)+'%';pc.classList.toggle('bst',v>1);mf.querySelector('.ft').setAttribute('aria-valuenow',Math.round(v*100))}}
 }
 /* fader dragging (mouse and touch) */
 mix.addEventListener('pointerdown',e=>{
   const ft=e.target.closest('.ft');const t=P.cur();if(!ft||!t||!t.stems)return;
   const k=ft.closest('.fd').dataset.p;e.preventDefault();ft.setPointerCapture(e.pointerId);
   const frac=ev=>{const r=ft.getBoundingClientRect();return 1-(ev.clientY-r.top)/r.height};
-  const at=ev=>k==='_m'?P.setVol(Math.round(Math.min(1,Math.max(0,frac(ev)))*100)/100,true):setVolPart(t,k,frac(ev)*2,true);
+  const at=ev=>k==='_m'?P.setVol(Math.round(Math.min(1,Math.max(0,frac(ev)))*200)/100,true):setVolPart(t,k,frac(ev)*2,true);
   at(e);
   const mv=ev=>at(ev),up=()=>{ft.removeEventListener('pointermove',mv);ft.removeEventListener('pointerup',up);ft.removeEventListener('pointercancel',up);if(k!=='_m')setVolPart(t,k,t.stems.vol[k]??1)};
   ft.addEventListener('pointermove',mv);ft.addEventListener('pointerup',up);ft.addEventListener('pointercancel',up);
