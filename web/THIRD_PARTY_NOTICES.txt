@@ -38,7 +38,7 @@ SOFTWARE.
 ======================================================================
 2. Instrument separation in the browser — unblend 1.0.2 (MIT, code)
    https://github.com/Ryan5453/unblend
-   Models used: htdemucs_6s (HTDemucs, Meta), bs_roformer_sw (BS-RoFormer), scnet_small (SCNet).
+   Models used: htdemucs_6s (HTDemucs, Meta), bs_roformer_sw (BS-RoFormer).
    unblend lists the weights of these three models as "unlicensed" (no license granted by their authors).
    This site does not host or redistribute those weights; your browser downloads them from their original
    location when you choose a separation model.

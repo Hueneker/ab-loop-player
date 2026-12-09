@@ -1137,7 +1137,6 @@ html.th-lp .fd .lim{border-radius:0}
   <div class="dch">
     <button data-mode="split" data-model="bs6" id="dBest"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span><b id="dName" style="font-weight:700">악기 분리하기</b><small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
     <button data-mode="split" data-model="ht6" id="dLight" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="15" r="3"/></svg><span>가벼운 6악기 분리<small>보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 · 그래픽카드 없어도 돼요 (피아노 · 기타는 덜 깨끗해요)</small></span></button>
-    <button data-mode="split" data-model="sc4" id="dFast" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>빠른 4악기 분리<small>보컬 · 드럼 · 베이스 · 나머지 · 가벼운 모델 (그래픽카드 없어도 돼요)</small></span></button>
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
   <p class="dnote"><button class="infolnk">이용 안내 · 출처</button></p>
@@ -1160,7 +1159,7 @@ html.th-lp .fd .lim{border-radius:0}
   <p class="lead">비상업 개인 연습용 도구예요. 음원은 서버로 보내지 않고 이 기기 안에서만 처리해요. <b>저작권이 있는 곡의 분리 결과나 공유 파일(.abloop)은 다른 사람에게 배포하지 마세요.</b></p>
   <ul class="credits">
     <li><b>피아노 채보</b> · Transkun (Yujia Yan, MIT) — 웹용으로 변환해 사용</li>
-    <li><b>악기 분리</b> · unblend (MIT) 위에서 HTDemucs 6s · BS-RoFormer SW · SCNet Small 실행. 이 모델 가중치에는 따로 주어진 라이선스가 없어서, 이 사이트에 올려 두지 않고 원래 배포처에서 바로 받아요</li>
+    <li><b>악기 분리</b> · unblend (MIT) 위에서 HTDemucs 6s · BS-RoFormer SW 실행. 이 모델 가중치에는 따로 주어진 라이선스가 없어서, 이 사이트에 올려 두지 않고 원래 배포처에서 바로 받아요</li>
     <li><b>실행 엔진</b> · ONNX Runtime Web (Microsoft, MIT) · demucs-web (MIT)</li>
     <li><b>글꼴</b> · Oswald (SIL OFL 1.1)</li>
   </ul>
@@ -1185,11 +1184,11 @@ const IN_APP=location.host==='appassets.androidplatform.net';
 // the engine files ship with the app and with the web version (GitHub Pages); not with the claude.ai preview
 const CAN_SEP=IN_APP||/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
 let busy=false,busySrc=null,cancelled=false,engine=null,abort=null;
-const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), ht6 = HTDemucs 6s (6 parts, light), sc4 = SCNet Small (4 parts)
+const webEng={};   // web models, loaded on demand: bs6 = BS-RoFormer SW (6 parts), ht6 = HTDemucs 6s (6 parts, light)
 /* every part the player knows, in the order the buttons are shown */
 const NAMES={vocal:'보컬',piano:'피아노',guitar:'기타',drum:'드럼',bass:'베이스',rest:'나머지'};
 const ORDER=['vocal','piano','guitar','drum','bass','rest'];
-/* web version: the user picks BS-RoFormer SW (6 parts, needs WebGPU) or SCNet Small (4 parts, light, runs without a GPU too).
+/* web version: the user picks BS-RoFormer SW (6 parts, needs WebGPU) or HTDemucs 6s (6 parts, light, runs without a GPU too).
    the app keeps drums / bass / rest with HTDemucs */
 const WEB=!IN_APP&&CAN_SEP;
 const HAS_GPU=!!navigator.gpu;
@@ -1211,8 +1210,8 @@ tb.onclick=()=>{
     $('dName').textContent='고품질 6악기 분리';
     $('dSub').textContent=HAS_GPU?'보컬 · 피아노 · 기타 · 드럼 · 베이스 · 나머지 · 그래픽카드로 처리':'이 브라우저는 그래픽카드 가속(WebGPU)을 지원하지 않아 쓸 수 없어요';
     $('dBest').disabled=!HAS_GPU;$('dBest').style.opacity=HAS_GPU?1:.45;
-    $('dFast').hidden=false;$('dLight').hidden=false;
-    $('dNote').textContent='고품질: BS-RoFormer SW(처음 한 번 350~700MB, 곡 길이의 몇 배 시간, 제작 jarredou · 비상업적 이용). 가벼운: HTDemucs 6s(처음 한 번 60~110MB). 빠른: SCNet Small(처음 한 번 30~50MB).';
+    $('dLight').hidden=false;
+    $('dNote').textContent='고품질: BS-RoFormer SW(처음 한 번 350~700MB, 곡 길이의 몇 배 시간, 제작 jarredou · 비상업적 이용). 가벼운: HTDemucs 6s(처음 한 번 60~110MB).';
   }
   P.sheet('shDrum');
 };
@@ -1347,7 +1346,7 @@ async function separate(L,R,TR){
 }
 
 /* ---------- web engines (unblend on onnxruntime-web 1.26): only one model is kept loaded at a time ---------- */
-const WMOD={bs6:{id:'bs_roformer_sw',mb:[350,700]},ht6:{id:'htdemucs_6s',mb:[56,110]},sc4:{id:'scnet_small',mb:[27,48]}};
+const WMOD={bs6:{id:'bs_roformer_sw',mb:[350,700]},ht6:{id:'htdemucs_6s',mb:[56,110]}};
 async function loadWeb(kind){
   if(webEng[kind])return webEng[kind];
   for(const k in webEng){try{await webEng[k].unload()}catch(e){}delete webEng[k]}   // free the other model's memory
@@ -1772,12 +1771,12 @@ async function run(kind){
   if(WEB)P.toast('분리하는 동안에도 플레이어를 그대로 쓸 수 있어요');
   try{
     if(WEB){
-      if(!WMOD[kind])kind='sc4';
+      if(!WMOD[kind])kind='ht6';
       try{await loadWeb(kind)}catch(e){
         if(cancelled||(e&&e.name==='AbortError'))throw new Error('cancel');
         if(kind!=='bs6')throw e;
-        console.warn('6-part model unavailable',e);delete webEng.bs6;kind='sc4';
-        P.toast('이 컴퓨터에선 고품질 모델을 못 써서 빠른 4악기로 나눠요');
+        console.warn('6-part model unavailable',e);delete webEng.bs6;kind='ht6';
+        P.toast('이 컴퓨터에선 고품질 모델을 못 써서 가벼운 6악기로 나눠요');
         await loadWeb(kind);
       }
     }else await loadEngine();
