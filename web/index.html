@@ -1100,6 +1100,9 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
 .fd.master{background:#232325;border:1px solid #4a4a4e;margin-left:8px}
 .fd .lim{font-size:10.5px;color:var(--mute);border:1px solid #4a4a4e;border-radius:6px;padding:2px 6px;line-height:1.2}
 .fd .lim.on{color:#111;background:#f2a33a;border-color:#f2a33a}
+.fd .mxrst{font:inherit;font-size:11px;color:var(--ink);background:none;border:1px solid #5a5a5e;border-radius:6px;padding:3px 7px;cursor:pointer;line-height:1.2}
+.fd .mxrst:hover{border-color:var(--mint);color:var(--mint)}
+html.th-lp .fd .mxrst{border-radius:0}
 html.th-lp .fd.master{border:none;border-top:4px solid #f2b134;border-radius:0}
 html.th-lp .fd .lim{border-radius:0}
 @media (max-width:999px){.mxpanel{justify-content:flex-start;overflow-x:auto;padding-left:6px;padding-right:6px}.fd{flex:none;min-width:62px;padding:8px 4px}.fd.master{margin-left:4px;min-width:70px}.fd .ft{height:110px}.mt{height:102px;width:8px;background-size:100% 102px}.mtw .clip{width:8px}}
@@ -1118,6 +1121,7 @@ html.th-lp .fd .lim{border-radius:0}
 .fd.off .ft i{background:#5a5a5e}.fd.off .nm,.fd.off .pc{opacity:.5}
 .fd .pvb{margin-top:2px;width:100%;height:26px;border-radius:7px;background:#38383b;color:#ddd;font-size:11px;font-weight:800;white-space:nowrap}
 .fd .pvb.on{background:var(--mint);color:#111}
+@media (max-width:520px){.mix.six .fd .ms{flex-direction:column;gap:3px}.mix.six .fd .ms button{width:30px;height:22px;padding:0}.mix.six .fd .pvb{white-space:normal;height:auto;padding:3px 0;line-height:1.15;font-size:10.5px}.mix.six .fd .nm{font-size:11.5px;white-space:nowrap;letter-spacing:-.04em}.mix.six .fd .pc{font-size:10.5px;letter-spacing:-.02em}.mix.six .fd.master{min-width:60px}}
 /* piano performance view: falling notes + keyboard over the stage */
 #pv{position:absolute;inset:0;z-index:6;display:none;background:#101116;border-radius:inherit;overflow:hidden}
 #pv.on{display:block}
@@ -1232,6 +1236,7 @@ let preClick=null;   // the on/off state before the first click of a double-clic
 function soloPart(t,k){const s=t.stems,solo=s.parts.every(q=>!!s.on[q]===(q===k));for(const q of s.parts)setPart(t,q,solo?true:q===k);return !solo}
 mix.onclick=e=>{const t=P.cur();if(!t||!t.stems)return;
   if(e.target.closest('.pvb')){PV.open?pvClose():pvOpen(t);return}
+  if(e.target.closest('.mxrst')){mixReset(t);return}
   if(e.target.closest('.mxtgl')){mxOpen=!mxOpen;try{localStorage.setItem('abloop.mixer',mxOpen?'1':'0')}catch(x){}ui();return}
   const ms=e.target.closest('.ms button');
   if(ms){const k=ms.closest('.fd').dataset.p;if(ms.dataset.a==='m')setPart(t,k,!t.stems.on[k]);else soloPart(t,k);return}
@@ -1481,6 +1486,13 @@ function setVolPart(t,k,v,quiet){
   if(!quiet)try{localStorage.setItem(VKEY(t),JSON.stringify(s.vol))}catch(e){}
   ui();
 }
+/* mixer back to defaults: every part on at 100%, master 100% */
+function mixReset(t){
+  const s=t.stems;
+  for(const k of s.parts){s.on[k]=true;s.vol[k]=1;for(const g of s.g[k]){g.gain.cancelScheduledValues(actx.currentTime);g.gain.setTargetAtTime(1,actx.currentTime,0.015)}}
+  try{localStorage.removeItem(VKEY(t))}catch(e){}
+  P.setVol(1,true);ui();P.toast('믹서를 기본값으로 되돌렸어요');
+}
 let mxOpen=false;try{mxOpen=localStorage.getItem('abloop.mixer')==='1'}catch(e){}
 let lastUi='',lastParts='';
 function ui(){
@@ -1496,12 +1508,12 @@ function ui(){
   mix.classList.toggle('six',s.parts.length>4);
   if(pk!==lastParts){lastParts=pk;
     mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true" title="클릭: 켜기/끄기 · 더블클릭: 이 악기만"><i></i>${NAMES[k]}</button>`).join('')
-      +`<button class="mx mxtgl" aria-expanded="false" title="악기별 음량 (믹서)"><span class="tx">믹서 </span><span class="ar">▼</span></button>`
-      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="200" title="전체 음량 (키보드 ↑↓와 같아요) · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span></div></div>`;
+      +`<button class="mx mxtgl" aria-expanded="false" title="악기별 음량 (믹서)"><span class="tx">믹서 </span><span class="ar">▲</span></button>`
+      +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200" title="끌어서 조절 · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" title="음소거">M</button><button data-a="s" title="이 악기만">S</button></div>${k==='piano'&&WEB?'<button class="pvb" title="분리된 피아노 트랙을 채보해서 건반으로 보여줘요">연주보기</button>':''}</div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">마스터</span><div class="row"><div class="ft" role="slider" aria-label="마스터 음량" aria-valuemin="0" aria-valuemax="200" title="전체 음량 (키보드 ↑↓와 같아요) · 가운데 선이 100% · 더블클릭: 100%"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><span class="lim" title="소리가 깨지지 않게 누르고 있을 때 켜져요">리미터</span><button class="mxrst" title="모든 악기 100% · 모두 켜기 · 마스터 100%">초기화</button></div></div>`;
   }
   mix.querySelectorAll('.mx[data-p]').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
   mix.classList.toggle('mxopen',mxOpen);
-  const tg=mix.querySelector('.mxtgl');tg.classList.toggle('open',mxOpen);tg.setAttribute('aria-expanded',mxOpen);tg.querySelector('.ar').textContent=mxOpen?'▲':'▼';
+  const tg=mix.querySelector('.mxtgl');tg.classList.toggle('open',mxOpen);tg.setAttribute('aria-expanded',mxOpen);tg.querySelector('.ar').textContent=mxOpen?'▼':'▲';
   mix.querySelectorAll('.fd').forEach(f=>{const k=f.dataset.p,v=s.vol[k]??1,on=s.on[k],solo=s.parts.every(q=>!!s.on[q]===(q===k));
     if(k==='_m')return;
     f.classList.toggle('off',!on);const fi=f.querySelector('.ft i');fi.style.height=v*50+'%';fi.classList.toggle('boost',v>1);if(v>1)fi.style.setProperty('--k',(100/v)+'%');f.querySelector('.ft u').style.bottom=v*50+'%';
@@ -1624,7 +1636,7 @@ function pvDraw(){
 }
 
 /* ---------- share: export a separated song as one .abloop file, import it anywhere (web or app) ----------
-   file layout: "ABLOOP1\n" · uint32 JSON length · JSON (title, parts, codec, sizes, loop) · one audio file per part.
+   file layout: "ABLOOP1\n" · uint32 JSON length · JSON (title, parts, codec, sizes, loop, mixer: vols / on / master) · one audio file per part.
    parts are compressed to Ogg Opus (128 kbps stereo each) with WebCodecs; without it they go in as WAV. */
 // Minimal Ogg Opus writer for WebCodecs AudioEncoder output (one packet per page)
 const OggOpus=(()=>{
@@ -1691,7 +1703,7 @@ async function exportStems(t){
       const e=await encodePart(L,R,w.sr);codec=e.codec;blobs.push(e.blob);sizes.push(e.blob.size);
     }
     const m=/^abloop:(.*):\d+$/.exec(t.key),fname=m?m[1]:t.title;
-    const meta={v:1,title:t.title,sub:t.sub||'',file:fname,parts,codec,sr:w.sr,frames:w.n,sizes,a:t.a,b:t.b,vols:s.vol};
+    const meta={v:1,title:t.title,sub:t.sub||'',file:fname,parts,codec,sr:w.sr,frames:w.n,sizes,a:t.a,b:t.b,vols:s.vol,on:s.on,master:P.vol?P.vol():1};
     const js=new TextEncoder().encode(JSON.stringify(meta)),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,js.length,true);
     const pkg=new Blob([MAGIC,len,js,...blobs],{type:'application/octet-stream'});
     const name=(fname.replace(/\.[^.]+$/,'')||'곡').replace(/[\\/:*?"<>|#&']/g,' ').trim()+'.abloop';
@@ -1754,7 +1766,9 @@ window.importAbloop=async f=>{
     if(meta.a!=null)t.a=meta.a;if(meta.b!=null)t.b=meta.b;
     attachStems(t,stemBlob,meta.parts);
     if(meta.vols)for(const k in meta.vols)if(meta.parts.includes(k))setVolPart(t,k,meta.vols[k]);
+    if(meta.on)for(const k in meta.on)if(meta.parts.includes(k)&&meta.on[k]===false)setPart(t,k,false);   // muted / solo state
     P.select(P.tracks.indexOf(t),false);P.renderList();
+    if(typeof meta.master==='number')P.setVol(meta.master,true);   // after select, so a value above 100% is allowed for the separated song
     P.toast('공유 파일을 열었어요 · 악기 버튼으로 켜고 끄세요');
   }catch(e){if(e.message==='cancel'||cancelled)P.toast('취소했어요');else{console.error(e);P.toast('열기 실패: '+(e.message||e).toString().slice(0,50))}}
   finally{busy=false;$('sepOv').classList.remove('on')}
