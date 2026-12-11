@@ -950,6 +950,13 @@ html.web .mix{gap:6px}html.web .mx{min-width:0;white-space:nowrap}
 .fd .lim{font-size:10.5px;color:var(--mute);border:1px solid #4a4a4e;border-radius:6px;padding:2px 6px;line-height:1.2}
 .fd .lim.on{color:#111;background:#f2a33a;border-color:#f2a33a}
 .fd .mxrst{font:inherit;font-size:12px;color:var(--ink);background:none;border:1px solid #5a5a5e;border-radius:7px;padding:5px 9px;line-height:1.2}
+/* mixer open: the controls below get shorter, so the play button and track list still fit on a phone */
+html.mxo .tool{height:50px;gap:2px}
+html.mxo .tl{padding:4px 22px 6px}html.mxo .track{height:40px}
+html.mxo .pad{padding:4px 12px 6px;gap:0}
+html.mxo .k{height:52px;gap:1px}html.mxo .k small{font-size:12.5px}html.mxo .k .no{transform:scale(.72);margin:-6px 0}
+html.mxo .play{width:62px;height:62px}
+html.mxo .plist{padding:6px 10px}html.mxo .trk{height:44px}
 html.th-lp .fd,html.th-lp .fd .mxrst,html.th-lp .fd .lim,html.th-lp .fd .ms button,html.th-lp .mx{border-radius:0}
 html.th-lp .fd.master{border:none;border-top:4px solid #f2b134}
 </style>
@@ -1277,7 +1284,7 @@ function ui(){
   mix.classList.toggle('on',!!s);
   tb.classList.toggle('hot',!!s);
   tb.lastChild.textContent=s?'분리됨':'분리';
-  if(!s)return;
+  if(!s){document.documentElement.classList.remove('mxo');return}
   const pk=s.parts.join();
   if(pk!==lastParts){lastParts=pk;
     mix.innerHTML=s.parts.map(k=>`<button class="mx" data-p="${k}" aria-pressed="true"><i></i>${NAMES[k]}</button>`).join('')
@@ -1285,7 +1292,7 @@ function ui(){
       +`<div class="mxpanel">${s.parts.map(k=>`<div class="fd" data-p="${k}"><span class="nm">${NAMES[k]}</span><div class="row"><div class="ft" role="slider" aria-label="${NAMES[k]} 음량" aria-valuemin="0" aria-valuemax="200"><i></i><u></u></div><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="pc"></span><div class="ms"><button data-a="m" aria-label="음소거">M</button><button data-a="s" aria-label="이 악기만">S</button></div></div>`).join('')}<div class="fd master" data-p="_m"><span class="nm">전체</span><div class="row"><div class="mtw"><s class="clip"></s><div class="mt"><i></i><em></em></div></div></div><span class="lim">리미터</span><button class="mxrst">초기화</button></div></div>`;
   }
   mix.querySelectorAll('.mx[data-p]').forEach(b=>{const on=s.on[b.dataset.p];b.classList.toggle('off',!on);b.setAttribute('aria-pressed',on)});
-  mix.classList.toggle('mxopen',mxOpen);
+  mix.classList.toggle('mxopen',mxOpen);document.documentElement.classList.toggle('mxo',mxOpen);
   const tg=mix.querySelector('.mxtgl');tg.classList.toggle('open',mxOpen);tg.setAttribute('aria-expanded',mxOpen);tg.querySelector('.ar').textContent=mxOpen?'▼':'▲';
   mix.querySelectorAll('.fd').forEach(f=>{const k=f.dataset.p;if(k==='_m')return;const v=s.vol[k]??1,on=s.on[k],solo=s.parts.every(q=>!!s.on[q]===(q===k));
     f.classList.toggle('off',!on);const fi=f.querySelector('.ft i');fi.style.height=v*50+'%';fi.classList.toggle('boost',v>1);if(v>1)fi.style.setProperty('--k',(100/v)+'%');f.querySelector('.ft u').style.bottom=v*50+'%';
