@@ -1,4 +1,4 @@
-# Publishes the web version (same player as the app) to GitHub Pages on every push,
+# Publishes the web version (the A-B loop player) to GitHub Pages on every push,
 # so anyone can open it in a browser without installing anything:
 #   https://hueneker.github.io/ab-loop-player/
 name: Deploy web version
@@ -26,7 +26,6 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/ort _site/demucs /tmp/npm
-          cp app/src/main/assets/index.html _site/index.html
           cp web/* _site/
           cd /tmp/npm
           npm pack onnxruntime-web@1.22.0 demucs-web@1.0.2
