@@ -96,12 +96,15 @@ window.CLOCK=(()=>{const fs=[],run=()=>{for(const f of fs){try{f()}catch(e){}}};
 
 <style>
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid #111;border-bottom:2px solid #111;background:#29292b}
+.tools .tool{min-width:0;white-space:nowrap;letter-spacing:-.03em}.svls{display:none}
+@media (max-width:600px){.tools .tool{font-size:clamp(11px,3.1vw,14px)}.svlf{display:none}.svls{display:inline}}
 .tool{height:clamp(58px,8.5vh,74px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#cfcfd3;font-size:clamp(13px,3.8vw,16px)}
 .tool svg.i{width:26px;height:26px}
 .tool:active{background:#333}
 .tool.hot{color:var(--mint)}
 </style>
 <div class="tools">
+  <button class="tool" id="savedBtn" aria-label="저장된 분리 결과 관리"><svg class="i"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="svlf">저장 관리</span><span class="svls">저장</span></button>
   <button class="tool" id="openSmall"><svg class="i"><path d="M3 6h6l2 2h10v11H3z"/></svg>곡</button>
   <button class="tool" id="spdBtn"><svg class="i"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg><span id="spdLbl">x1.00</span></button>
   <button class="tool" id="metroBtn"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
@@ -1322,7 +1325,7 @@ async function openSavedList(){
     return `<div class="svrow" data-k="${encodeURIComponent(e.k)}"><div class="tx"><b>${e.name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</b><span${left<=7?' class="old"':''}>${[e.sep?'악기 분리 '+fmtMB(e.size):'',e.pno?'피아노 채보':''].filter(Boolean).join(' + ')} · 마지막 사용 ${ago(e.used)} · ${left>0?left+'일 뒤 자동 삭제':'곧 자동 삭제'}</span></div><button data-del>삭제</button></div>`}).join('')
     :'<div class="svempty">저장된 분리 결과가 없어요.</div>';
 }
-document.querySelectorAll('.savedlnk').forEach(b=>b.onclick=openSavedList);
+document.querySelectorAll('.savedlnk').forEach(b=>b.onclick=openSavedList);$('savedBtn').onclick=openSavedList;
 $('svList').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=decodeURIComponent(b.closest('.svrow').dataset.k);await forgetKey(k);P.toast('분리 결과를 삭제했어요');openSavedList()};
 $('svAll').onclick=async()=>{const list=await savedList();for(const e of list)await forgetKey(e.k);P.toast('저장된 분리 결과를 모두 삭제했어요');openSavedList()};
 document.querySelector('#shSaved [data-close]').onclick=()=>P.closeSheet();
