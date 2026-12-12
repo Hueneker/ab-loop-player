@@ -1,6 +1,6 @@
 {
-  "name": "구간반복 플레이어",
-  "short_name": "구간반복",
+  "name": "PLAYER",
+  "short_name": "PLAYER",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

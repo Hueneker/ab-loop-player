@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>구간반복 플레이어</title>
+<title>PLAYER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -426,7 +426,7 @@ function removeTrack(i){
 }
 function showTrack(){
   for(const t of tracks){if(t.pic)t.pic.classList.toggle('cur',t===T);if(t.yt)t.yt.classList.toggle('cur',t===T)}
-  if(!T){stage.className='stage none';$('dur').textContent='00:00';document.title='구간반복 플레이어';render();draw();setIco();return}
+  if(!T){stage.className='stage none';$('dur').textContent='00:00';document.title='PLAYER';render();draw();setIco();return}
   stage.className='stage '+(T.audio?'audio':'vid');
   $('ttl').textContent=T.title;$('sub').textContent=T.sub;$('dur').textContent=fmt(T.dur);
   document.title=T.title;
@@ -699,7 +699,7 @@ applySpeed(recall('speed',1));showTrack();renderList();
 <div class="dscrim" id="dscrim"></div>
 <nav class="drawer" id="drawer" aria-label="메뉴">
   <h3>메뉴</h3>
-  <button class="navi on" data-view="player"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg>구간반복 플레이어</button>
+  <button class="navi on" data-view="player"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg>PLAYER</button>
   <button class="navi m" data-view="metro"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
 </nav>
 
@@ -807,7 +807,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
 <section class="metro" id="metro" aria-label="메트로놈">
   <div class="mtop">
     <span class="mtitle">메트로놈</span>
-    <button id="mBack" class="back" aria-label="구간반복 플레이어로 돌아가기"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg>구간반복</button>
+    <button id="mBack" class="back" aria-label="PLAYER로 돌아가기"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg>PLAYER</button>
   </div>
   <div class="mbody">
     <div class="mcard">
@@ -854,7 +854,7 @@ const DOCK=()=>document.documentElement.classList.contains('web')&&matchMedia('(
 function show(v){
   $('metro').classList.toggle('on',v==='metro');
   const dk=v==='metro'&&DOCK();document.documentElement.classList.toggle('mdock',dk);
-  $('mBack').setAttribute('aria-label',dk?'메트로놈 패널 닫기':'구간반복 플레이어로 돌아가기');
+  $('mBack').setAttribute('aria-label',dk?'메트로놈 패널 닫기':'PLAYER로 돌아가기');
   document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
   store('view',v);closeMenu();
 }
@@ -1922,7 +1922,7 @@ window.importAbloop=async f=>{
   $('sepOv').classList.add('on');show('공유 파일 여는 중',0,f.name);cancelled=false;
   try{
     const head=new Uint8Array(await f.slice(0,12).arrayBuffer());
-    if(new TextDecoder().decode(head.slice(0,8))!==MAGIC)throw new Error('구간반복 플레이어 공유 파일이 아니에요');
+    if(new TextDecoder().decode(head.slice(0,8))!==MAGIC)throw new Error('PLAYER 공유 파일이 아니에요');
     const jl=new DataView(head.buffer).getUint32(8,true),meta=JSON.parse(new TextDecoder().decode(await f.slice(12,12+jl).arrayBuffer()));
     const n=meta.frames,sr=meta.sr||44100,C=meta.parts.length*2;
     // stem file is written part by part, so only one part is decoded in memory at a time
@@ -2062,7 +2062,7 @@ async function run(kind){
 </style>
 <section class="fsv" id="fsv" aria-label="파일 목록">
   <div class="fstop">
-    <button class="back" id="fsBack"><svg class="i" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>구간반복</button>
+    <button class="back" id="fsBack"><svg class="i" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>PLAYER</button>
     <h2>파일 목록</h2>
     <button class="sys" id="fsSys">다른 위치</button>
   </div>
