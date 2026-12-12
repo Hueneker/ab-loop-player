@@ -417,7 +417,7 @@ function removeTrack(i){
   const t=tracks[i];if(t.yt)YT_TRACKS.delete(t.yt.id);t.el.pause();t.el.removeAttribute('src');t.el.load();t.el.remove();URL.revokeObjectURL(t.url);
   if(t.pic){t.pic.pause();t.pic.removeAttribute('src');t.pic.load();t.pic.remove()}
   tracks.splice(i,1);
-  try{window.ABSTEMS_FORGET&&window.ABSTEMS_FORGET(t)}catch(e){}   // drop its saved separation too
+  try{window.ABSTEMS_STOP&&window.ABSTEMS_STOP(t)}catch(e){}   // its separated parts play on their own element: stop them too (saved results stay)
   if(t===T){T=null;if(tracks.length)select(Math.min(i,tracks.length-1),false);else{showTrack();renderList()}}
   else renderList();
 }
@@ -1163,7 +1163,7 @@ html.th-lp .fd .lim{border-radius:0}
 <div class="sheet dsheet" id="shDrumSaved" role="dialog" aria-label="저장된 악기 분리">
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 결과</h3><button class="x" data-close>×</button></div>
-  <p class="lead" id="dsInfo">이 곡의 분리 결과가 이 브라우저 안에 저장돼 있어요. 다시 열어도 바로 적용되고, 곡을 목록에서 지우면 분리 결과도 같이 지워져요.</p>
+  <p class="lead" id="dsInfo">이 곡의 분리 결과가 이 브라우저 안에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
   <div class="dch">
     <button id="dsExport"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg><span>공유용 파일로 내보내기<small>다른 사람이 이 파일을 '곡'으로 열면 분리 없이 바로 악기 버튼이 나와요 · 저작권 있는 곡은 공유하지 마세요</small></span></button>
     <button id="dsRedo" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>다른 모델로 다시 분리<small>지금 결과를 지우고 고품질 6악기 / 빠른 4악기 중에서 다시 골라요</small></span></button>
@@ -1175,7 +1175,7 @@ html.th-lp .fd .lim{border-radius:0}
 <div class="sheet dsheet" id="shSaved" role="dialog" aria-label="저장된 분리 결과">
   <div class="grab"></div>
   <div class="sh"><h3>저장된 분리 결과</h3><button class="x" data-close>×</button></div>
-  <p class="lead">악기 분리와 피아노 채보 결과는 이 브라우저 안(이 컴퓨터)에만 저장돼요. 곡을 목록에서 지우면 같이 지워지고, <b>30일 동안 열지 않은 곡은 자동으로 지워져요.</b> 원본 파일을 먼저 버린 곡도 여기서 지울 수 있어요.</p>
+  <p class="lead">악기 분리와 피아노 채보 결과는 이 브라우저 안(이 컴퓨터)에만 저장돼요. 곡을 목록에서 지워도 남아 있으니, 필요 없는 곡은 여기서 지우세요. <b>30일 동안 열지 않은 곡은 자동으로 지워져요.</b> 원본 파일을 먼저 버린 곡도 여기서 지울 수 있어요.</p>
   <div class="svtot" id="svTot"></div>
   <div class="svlist" id="svList"></div>
   <div class="svacts"><button id="svAll">전부 삭제</button></div>
@@ -1245,7 +1245,7 @@ tb.onclick=()=>{
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
   const what=WEB?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
-  $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 이 브라우저 안에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용되고, 곡을 목록에서 지우면 분리 결과도 같이 지워져요.';
+  $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 이 브라우저 안에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
   $('dsRedo').hidden=!WEB;   // web: clear this result and pick a model again
   $('dsExport').hidden=!WEB;  // sharing files is a web-version feature
   P.sheet('shDrumSaved');
@@ -1327,12 +1327,9 @@ $('svList').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)retur
 $('svAll').onclick=async()=>{const list=await savedList();for(const e of list)await forgetKey(e.k);P.toast('저장된 분리 결과를 모두 삭제했어요');openSavedList()};
 document.querySelector('#shSaved [data-close]').onclick=()=>P.closeSheet();
 
-/* a song removed from the list takes its saved separation with it (unless the same file is still in the list) */
-window.ABSTEMS_FORGET=async t=>{
-  if(t.stems){const s=t.stems;try{s.st.pause();s.src.disconnect();s.mg.disconnect()}catch(e){}try{URL.revokeObjectURL(s.st.src)}catch(e){}t.stems=null}
-  if(PV.key===t.key)pvClose(true);
-  if(!t.key||P.tracks.some(o=>o.key===t.key))return;
-  await forgetKey(t.key);
+window.ABSTEMS_STOP=t=>{
+  if(!t.stems)return;const s=t.stems,u=s.st.src;try{s.st.pause();s.st.removeAttribute('src');s.st.load();s.src.disconnect();s.mg.disconnect()}catch(e){}
+  try{URL.revokeObjectURL(u)}catch(e){}t.stems=null;if(PV.key===t.key)pvClose(true);ui();
 };
 $('dsDel').onclick=async()=>{
   const t=P.cur();P.closeSheet();if(!t||!t.stems)return;
