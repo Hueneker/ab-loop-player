@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>T-Player</title>
+<title>PLAYER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -339,8 +339,9 @@ function addFiles(files){
     const t={el,url:URL.createObjectURL(f),key:'abloop:'+f.name+':'+f.size,
       title:parts.length>1?parts.slice(1).join(' - '):base,sub:parts.length>1?parts[0]:'',
       audio:/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(f.name),
-      a:null,b:null,count:0,dur:0};
+      a:null,b:null,count:0,dur:0,name:f.name,type:f.type};
     el.src=t.url;
+    if(!restoring)PL.put(t.key,f).catch(()=>plFull());
     if(!t.audio){                                   // picture for video files
       const pic=document.createElement('video');
       pic.muted=true;pic.playsInline=true;pic.setAttribute('playsinline','');pic.setAttribute('webkit-playsinline','');pic.preload='auto';
@@ -359,7 +360,7 @@ function addFiles(files){
     el.addEventListener('ratechange',()=>{if(Math.abs(el.playbackRate-curSpeed)>0.001)el.playbackRate=curSpeed});
     tracks.push(t);
   }
-  if(!T)select(first,false);else{renderList();toast(files.length+'곡 추가')}
+  if(!T)select(first,false);else{renderList();if(!restoring)toast(files.length+'곡 추가')}
 }
 
 /* ---------- YouTube links: the official embedded player, driven through its postMessage interface.
@@ -409,7 +410,7 @@ function addYouTube(url){
   el.addEventListener('ratechange',()=>{if(t===T&&Math.abs(el.playbackRate-curSpeed)>0.001)toast('유튜브는 x'+el.playbackRate.toFixed(2)+'로 재생돼요')});
   YT_TRACKS.set(f.id,t);
   tracks.push(t);
-  if(!T||tracks.length===1)select(tracks.length-1,false);else{select(tracks.length-1,false);toast('유튜브 곡 추가')}
+  if(!T||tracks.length===1)select(tracks.length-1,false);else{select(tracks.length-1,false);if(!restoring)toast('유튜브 곡 추가')}
   return true;
 }
 const YT_TRACKS=new Map();
@@ -470,7 +471,7 @@ function removeTrack(i){
 }
 function showTrack(){
   for(const t of tracks){if(t.pic)t.pic.classList.toggle('cur',t===T);if(t.yt)t.yt.classList.toggle('cur',t===T)}
-  if(!T){stage.className='stage none';$('dur').textContent='00:00';document.title='T-Player';render();draw();setIco();return}
+  if(!T){stage.className='stage none';$('dur').textContent='00:00';document.title='PLAYER';render();draw();setIco();return}
   stage.className='stage '+(T.audio?'audio':'vid');
   $('ttl').textContent=T.title;$('sub').textContent=T.sub;$('dur').textContent=fmt(T.dur);
   document.title=T.title;
@@ -479,7 +480,47 @@ function showTrack(){
 }
 
 /* ---------- playlist layer ---------- */
+/* ---------- the playlist survives closing the page: files are kept in this browser's own storage (IndexedDB),
+   YouTube links by id; order, loop points, the current song and where it was are remembered too ---------- */
+let restoring=false,plReady=false,plSaveT=null,plWarned=false;
+const PL=(()=>{let db=null;
+  const open=()=>db||(db=new Promise((res,rej)=>{const r=indexedDB.open('abloop-playlist',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())};
+})();
+function plFull(){if(!plWarned){plWarned=true;toast('저장 공간이 부족해서 일부 곡은 다음에 열 때 다시 추가해야 해요')}}
+function plSaveNow(){
+  if(!plReady)return;
+  const items=tracks.map(t=>t.yt?{yt:t.ytid,title:t.title,sub:t.sub,a:t.a,b:t.b}:{k:t.key,name:t.name,type:t.type,a:t.a,b:t.b});
+  const cur=T?tracks.indexOf(T):-1,time=T?T.el.currentTime||0:0;
+  try{localStorage.setItem('abloop.playlist',JSON.stringify({v:1,items,cur,time}))}catch(e){}
+  const keep=new Set(tracks.filter(t=>!t.yt).map(t=>t.key));
+  PL.keys().then(ks=>ks.forEach(k=>{if(!keep.has(k))PL.del(k).catch(()=>{})})).catch(()=>{});
+}
+const plSave=()=>{clearTimeout(plSaveT);plSaveT=setTimeout(plSaveNow,400)};
+addEventListener('pagehide',plSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)plSaveNow()});
+setInterval(()=>{if(T&&!T.el.paused)plSaveNow()},10000);
+async function plRestore(){
+  let m=null;try{m=JSON.parse(localStorage.getItem('abloop.playlist')||'null')}catch(e){}
+  if(!m||!m.items||!m.items.length){plReady=true;return}
+  restoring=true;let lost=0;
+  try{
+    for(const it of m.items){
+      if(it.yt){if(addYouTube('https://youtu.be/'+it.yt)){const t=tracks[tracks.length-1];if(it.title)t.title=it.title;if(it.sub)t.sub=it.sub;t.a=it.a;t.b=it.b}continue}
+      let blob=null;try{blob=await PL.get(it.k)}catch(e){}
+      if(!blob){lost++;continue}
+      const n=tracks.length;addFiles([blob instanceof File?blob:new File([blob],it.name||'곡',{type:it.type||blob.type})]);
+      if(tracks.length>n){const t=tracks[tracks.length-1];t.a=it.a;t.b=it.b}
+    }
+  }finally{restoring=false;plReady=true}
+  if(!tracks.length){plSaveNow();return}
+  const i=Math.min(Math.max(m.cur,0),tracks.length-1);select(i,false);
+  const t=tracks[i],tm=+m.time||0;
+  if(tm>0){const go=()=>{try{t.el.currentTime=tm}catch(e){}showTrack()};if(t.el.readyState>0||t.el._loaded)go();else t.el.addEventListener('loadedmetadata',go,{once:true})}
+  renderList();toast(lost?`지난 재생목록을 불러왔어요 (${lost}곡은 다시 추가해 주세요)`:'지난 재생목록을 불러왔어요');
+}
 function renderList(){
+  plSave();
   $('plist').innerHTML=tracks.map((t,i)=>{
     const lp=t.a!=null||t.b!=null?`<span class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</span>`:`<span>${fmt(t.dur)}</span>`;
     const ar=t.sub?`<i class="ar">${esc(t.sub)}</i>`:'';const lp2=t.a!=null||t.b!=null?`<em class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</em>`:`<em>${fmt(t.dur)}</em>`;
@@ -718,6 +759,8 @@ function setVol(v,quiet){
 /* look: the 50s LP jacket skin is the only one (html.th-lp) */
 window.ABP={pickSystem:()=>file.click(),cur:()=>T,tracks,addFiles,select,renderList,toast,sheet,closeSheet,vol:()=>vol,setVol:(v,q)=>setVol(v,q)};
 applySpeed(recall('speed',1));showTrack();renderList();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+plRestore();
 }
 </script>
 
@@ -738,7 +781,7 @@ applySpeed(recall('speed',1));showTrack();renderList();
 <div class="dscrim" id="dscrim"></div>
 <nav class="drawer" id="drawer" aria-label="메뉴">
   <h3>메뉴</h3>
-  <button class="navi on" data-view="player"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg>T-Player</button>
+  <button class="navi on" data-view="player"><svg class="i"><path d="M5 19.5c0-7 5-11 12-11h2M15 4.5l4 4-4 4"/></svg>PLAYER</button>
   <button class="navi m" data-view="metro"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
 </nav>
 
@@ -853,38 +896,35 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
 .metro .mscale span:first-child::before,.metro .mscale span:last-child::before{display:none}
 .metro .mscale span.on{color:#f2b134}
 </style>
-<section class="metro" id="metro" aria-label="메트로놈">
-  <div class="mtop">
-    <span class="mtitle">메트로놈</span>
-    <button id="mBack" class="back" aria-label="T-Player로 돌아가기"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg>T-Player</button>
-  </div>
-  <div class="mbody">
-    <div class="mcard pend">
-      <div class="bbar" hidden><div class="bpill" id="mPill">1</div></div>
-      <div class="pyr" aria-hidden="true"><div class="pb"></div><div class="pf"></div><div class="ps"></div><div class="rod"><div class="wt"></div></div><div class="base"></div></div>
-      <div class="pinfo">
-        <div class="bpm" id="mBpm">120<small>.00</small></div>
-        <div class="bside"><span id="mName">Allegro</span><span id="mSec">0.500sec</span></div>
-        <div class="bdots" id="mDots"></div>
-      </div>
-    </div>
-    <div class="opts">
-      <button class="opt" id="oSound"><span class="v" id="vSound"></span><span class="l">Sound</span></button>
-      <button class="opt" id="oBeat"><span class="v" id="vBeat">4</span><span class="l">Beat</span></button>
-      <button class="opt" id="oPat"><span class="v" id="vPat">♩</span><span class="l">Pattern</span></button>
-    </div>
-    <input type="range" class="mrange" id="mRange" min="30" max="300" step="1" value="120" aria-label="BPM">
-    <div class="mscale" aria-hidden="true"><span data-lo="" data-hi="" style="left:calc(9px + (100% - 18px) * 0.0000)">30</span><span data-lo="67" data-hi="76" style="left:calc(9px + (100% - 18px) * 0.1556)">ANDANTE</span><span data-lo="121" data-hi="156" style="left:calc(9px + (100% - 18px) * 0.4000)">ALLEGRO</span><span data-lo="177" data-hi="200" style="left:calc(9px + (100% - 18px) * 0.5852)">PRESTO</span><span data-lo="" data-hi="" style="left:calc(9px + (100% - 18px) * 1.0000)">300</span></div>
-    <div class="mctl">
-      <button class="nb" data-bd="-5">-5</button><button class="nb" data-bd="-1">-1</button>
-      <button class="mplay" id="mPlay" aria-label="메트로놈 시작/정지"><svg id="mIco" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
-      <button class="nb" data-bd="1">+1</button><button class="nb" data-bd="5">+5</button>
-    </div>
-    <div class="presets" id="mPre"></div>
-    <p class="mhint">프리셋을 길게 누르면 지금 BPM으로 저장돼요</p>
-    <div class="mkeys"><span><b>M</b>시작 · 정지</span><span><b>,</b><b>.</b>BPM ±1</span><span><b>Esc</b>패널 닫기</span></div>
-  </div>
-</section>
+<style>
+/* web metronome: a simple bottom sheet like the speed sheet */
+.msheet .big small{font-size:.35em;color:#8d96a3;letter-spacing:.1em}
+.msheet .big small.mu{margin-left:6px}
+.msheet .mname{text-align:center;font:500 13px 'Oswald',sans-serif;letter-spacing:.3em;color:#f2b134;text-transform:uppercase;margin:-2px 0 6px;display:flex;justify-content:center;align-items:center;gap:8px}
+.msheet .mdots{display:inline-flex;gap:6px}
+.msheet .mdots i{width:7px;height:7px;border-radius:50%;background:#3a4552;font-size:0}
+.msheet .mdots i.on{background:#f2b134}.msheet .mdots i:first-child.on{background:#e2552c}
+.msheet .mgo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin-top:14px;background:#e2552c;color:#0a0d12;font:700 17px 'Oswald',sans-serif;letter-spacing:.2em;border-radius:14px}
+html.th-lp .msheet .mgo{border-radius:0}
+.msheet .mgo svg{width:20px;height:20px;fill:currentColor}
+.msheet .mrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+.msheet .mrow>span{width:34px;font-size:14px;color:#cfcfd3;flex:none}
+.msheet .seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.msheet .seg button{height:40px;border-radius:10px;background:#38383b;font-weight:700;font-size:14px}
+html.th-lp .msheet .seg button{border-radius:0;background:#1f2833}
+.msheet .seg button.on,html.th-lp .msheet .seg button.on{background:#f2b134;color:#111}
+</style>
+<div class="sheet msheet" id="metro" role="dialog" aria-label="메트로놈">
+  <div class="grab"></div>
+  <div class="sh"><h3>메트로놈</h3><button class="x" id="mBack" aria-label="메트로놈 닫기">×</button></div>
+  <div class="row"><button class="rd" data-bd="-1" aria-label="느리게">−</button><div class="big" id="mBpm">120</div><button class="rd" data-bd="1" aria-label="빠르게">+</button></div>
+  <div class="mname"><span id="mName">Allegro</span><span>·</span><span class="mdots" id="mDots"></span></div>
+  <input type="range" id="mRange" min="30" max="300" step="1" value="120" aria-label="BPM">
+  <div class="chips" id="mPre"></div>
+  <div class="mrow"><span>박자</span><div class="seg" id="mBeatSeg"><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="6">6</button></div></div>
+  <button class="mgo" id="mPlay" aria-label="메트로놈 시작/정지"><svg id="mIco" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span id="mPlayL">시작</span></button>
+  <div hidden><span id="mSec"></span><div id="mPill"></div><span id="vBeat"></span><span id="vPat"></span><span id="vSound"></span><button id="oSound"></button><button id="oBeat"></button><button id="oPat"></button></div>
+</div>
 <div class="mpopscrim" id="mPopScrim"></div>
 <div class="mpop" id="mPop" role="listbox"></div>
 
@@ -900,15 +940,15 @@ const openMenu=()=>{drawer.classList.add('on');dscrim.classList.add('on')};
 const closeMenu=()=>{drawer.classList.remove('on');dscrim.classList.remove('on')};
 const mb=document.createElement('button');mb.className='menuBtn';mb.id='menuBtn';mb.setAttribute('aria-label','메뉴');
 mb.innerHTML='<svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-$('metroBtn').onclick=()=>show(DOCK()&&$('metro').classList.contains('on')?'player':'metro');$('mBack').onclick=()=>show('player');dscrim.onclick=closeMenu;
+$('metroBtn').onclick=()=>show($('metro').classList.contains('on')?'player':'metro');$('mBack').onclick=()=>show('player');dscrim.onclick=closeMenu;
 const DOCK=()=>document.documentElement.classList.contains('web')&&matchMedia('(min-width:1000px)').matches;
 function show(v){
-  $('metro').classList.toggle('on',v==='metro');
-  const dk=v==='metro'&&DOCK();document.documentElement.classList.toggle('mdock',dk);
-  $('mBack').setAttribute('aria-label',dk?'메트로놈 패널 닫기':'T-Player로 돌아가기');
-  document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
-  store('view',v);closeMenu();
+  if(v==='metro')window.ABP.sheet('metro');else if($('metro').classList.contains('on'))window.ABP.closeSheet();
+  closeMenu();
 }
+/* while the sheet is up, M / , / . go to the metronome (html.mdock); closing it any way (×, scrim, Esc) clears that */
+new MutationObserver(()=>{const o=$('metro').classList.contains('on');document.documentElement.classList.toggle('mdock',o);
+  document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===(o?'metro':'player')))}).observe($('metro'),{attributes:true,attributeFilter:['class']});
 document.querySelectorAll('.navi').forEach(n=>n.onclick=()=>show(n.dataset.view));
 
 /* ---------- state ---------- */
@@ -965,11 +1005,11 @@ const cyc=()=>Math.max(1,M.beat);   // beat 0 = no accent, one-beat cycle
 function setBpm(b){
   M.bpm=Math.round(Math.min(300,Math.max(30,b))*100)/100;store('bpm',M.bpm);
   const w=Math.floor(M.bpm),f=Math.round((M.bpm-w)*100);
-  $('mBpm').innerHTML=w+'<small>.'+String(f).padStart(2,'0')+'</small>';
+  $('mBpm').innerHTML=w+(f?'<small>.'+String(f).padStart(2,'0')+'</small>':'')+'<small class="mu">BPM</small>';
   $('mSec').textContent=(60/M.bpm).toFixed(3)+'sec';$('mName').textContent=tempoName(M.bpm);
   $('mRange').value=M.bpm;renderPre();pendW();document.querySelectorAll('.mscale span').forEach(s=>s.classList.toggle('on',s.dataset.lo!==''&&M.bpm>=+s.dataset.lo&&M.bpm<=+s.dataset.hi));
 }
-function setBeat(n){M.beat=n;store('beat',n);$('vBeat').textContent=n;renderDots(-1);renderPre()}
+function setBeat(n){M.beat=n;store('beat',n);$('vBeat').textContent=n;document.querySelectorAll('#mBeatSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.b===n));renderDots(-1);renderPre()}
 function setPat(k){M.pat=k;store('pat',k);$('vPat').innerHTML=noteSvg(k,30)}
 function setSound(k){M.sound=k;store('sound',k);$('vSound').innerHTML=SOUNDS.find(s=>s.k===k).i}
 /* pendulum: swings to the other side on every beat, arriving on the next one; the weight slides down as the tempo rises */
@@ -987,8 +1027,7 @@ function renderDots(cur){
   swing(cur);
 }
 function renderPre(){
-  const tile=(p,i)=>`<button class="pre${p.bpm===M.bpm?' on':''}" data-i="${i}"><i class="tn">${i<5?'A':'B'}${i%5+1}</i>${p.bpm}<small>BPM</small></button>`;
-  $('mPre').innerHTML=`<div class="sh"><span>SIDE A · SIDE B</span><span>SETLIST</span></div><span class="sd">A</span>`+M.pre.slice(0,5).map((p,i)=>tile(p,i)).join('')+`<span class="sd">B</span>`+M.pre.slice(5).map((p,i)=>tile(p,i+5)).join('');
+  $('mPre').innerHTML=[80,100,120,140,160,180].map(b=>`<button class="chip mp${Math.round(M.bpm)===b?' on':''}" data-b="${b}">${b}</button>`).join('');
 }
 
 /* ---------- sound: Web Audio, scheduled ahead on the audio clock (sample-accurate) ---------- */
@@ -1046,11 +1085,11 @@ function draw(){
 function start(){
   ctx();M.on=true;beatNo=0;queue.length=0;nextBeat=ac.currentTime+0.06;
   schedule();requestAnimationFrame(draw);
-  $('mIco').innerHTML='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  $('mIco').innerHTML='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';$('mPlayL').textContent='정지';
 }
 CLOCK.on(()=>{if(M.on)schedule()});
 window.metroOn=()=>M.on;window.metroStop=()=>stop();
-function stop(){M.on=false;$('mIco').innerHTML='<path d="M7 4v16l13-8z"/>';renderDots(-1)}
+function stop(){M.on=false;$('mIco').innerHTML='<path d="M7 4v16l13-8z"/>';$('mPlayL').textContent='시작';renderDots(-1)}
 $('mPlay').onclick=()=>M.on?stop():start();
 
 /* ---------- controls ---------- */
@@ -1066,11 +1105,8 @@ document.addEventListener('keydown',e=>{
 matchMedia('(min-width:1000px)').addEventListener('change',()=>{if($('metro').classList.contains('on'))show('metro')});
 $('mRange').oninput=e=>setBpm(Number(e.target.value));
 
-let pressT=null,longDone=false;
-$('mPre').addEventListener('pointerdown',e=>{const b=e.target.closest('.pre');if(!b)return;longDone=false;
-  pressT=setTimeout(()=>{longDone=true;M.pre[b.dataset.i]={bpm:Math.round(M.bpm)};store('pre',M.pre);renderPre();try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}} ,600)});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('mPre').addEventListener(ev,()=>clearTimeout(pressT)));
-$('mPre').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b||longDone)return;setBpm(M.pre[b.dataset.i].bpm)});   // tempo only: the chosen beat stays
+$('mPre').addEventListener('click',e=>{const b=e.target.closest('.mp');if(b)setBpm(+b.dataset.b)});   // tempo only: the chosen beat stays
+document.querySelectorAll('#mBeatSeg button').forEach(b=>b.onclick=()=>setBeat(+b.dataset.b));
 $('mPre').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- dropdown menus anchored to their button ---------- */
@@ -1093,7 +1129,6 @@ $('oBeat').onclick=e=>openPop(e.currentTarget,Array.from({length:17},(_,i)=>`<bu
 $('oPat').onclick=e=>openPop(e.currentTarget,PATS.map(p=>`<button class="pi pat" data-v="${p.k}">${noteSvg(p.k,32)}</button>`).join(''),150,M.pat,setPat);
 
 setBeat(M.beat);setPat(M.pat);setSound(M.sound);setBpm(M.bpm);
-if(recall('view','player')==='metro')show('metro');
 }
 </script>
 
@@ -1981,7 +2016,7 @@ window.importAbloop=async f=>{
   $('sepOv').classList.add('on');show('공유 파일 여는 중',0,f.name);cancelled=false;
   try{
     const head=new Uint8Array(await f.slice(0,12).arrayBuffer());
-    if(new TextDecoder().decode(head.slice(0,8))!==MAGIC)throw new Error('T-Player 공유 파일이 아니에요');
+    if(new TextDecoder().decode(head.slice(0,8))!==MAGIC)throw new Error('PLAYER 공유 파일이 아니에요');
     const jl=new DataView(head.buffer).getUint32(8,true),meta=JSON.parse(new TextDecoder().decode(await f.slice(12,12+jl).arrayBuffer()));
     const n=meta.frames,sr=meta.sr||44100,C=meta.parts.length*2;
     // stem file is written part by part, so only one part is decoded in memory at a time
@@ -2121,7 +2156,7 @@ async function run(kind){
 </style>
 <section class="fsv" id="fsv" aria-label="파일 목록">
   <div class="fstop">
-    <button class="back" id="fsBack"><svg class="i" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>T-Player</button>
+    <button class="back" id="fsBack"><svg class="i" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>PLAYER</button>
     <h2>파일 목록</h2>
     <button class="sys" id="fsSys">다른 위치</button>
   </div>

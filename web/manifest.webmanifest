@@ -1,6 +1,6 @@
 {
-  "name": "T-Player",
-  "short_name": "T-Player",
+  "name": "PLAYER",
+  "short_name": "PLAYER",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
