@@ -417,6 +417,7 @@ function removeTrack(i){
   const t=tracks[i];if(t.yt)YT_TRACKS.delete(t.yt.id);t.el.pause();t.el.removeAttribute('src');t.el.load();t.el.remove();URL.revokeObjectURL(t.url);
   if(t.pic){t.pic.pause();t.pic.removeAttribute('src');t.pic.load();t.pic.remove()}
   tracks.splice(i,1);
+  try{window.ABSTEMS_FORGET&&window.ABSTEMS_FORGET(t)}catch(e){}   // drop its saved separation too
   if(t===T){T=null;if(tracks.length)select(Math.min(i,tracks.length-1),false);else{showTrack();renderList()}}
   else renderList();
 }
@@ -1054,6 +1055,20 @@ if(recall('view','player')==='metro')show('metro');
 .drng button.on{background:var(--mint);color:#111}
 .drng button:disabled{opacity:.35}
 .dnote{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.savedlnk{background:none;border:0;padding:0;color:var(--mint);font-size:12px;text-decoration:underline;cursor:pointer}
+.svtot{font-size:13px;color:#d6d6da;margin:0 0 8px}
+.svlist{display:flex;flex-direction:column;gap:6px;max-height:min(46vh,420px);overflow-y:auto}
+.svrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#38383b}
+.svrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.svrow .tx b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svrow .tx span{font-size:12px;color:var(--mute)}
+.svrow .tx span.old{color:#f2a33a}
+.svrow button{flex:none;padding:7px 12px;border-radius:9px;background:#2a2a2c;color:#e4573d;font-size:13px;font-weight:700}
+.svempty{font-size:13px;color:var(--mute);padding:14px 0}
+.svacts{display:flex;justify-content:flex-end;margin-top:12px}
+.svacts button{padding:9px 16px;border-radius:10px;border:1px solid #e4573d;color:#e4573d;font-size:14px;font-weight:700;background:none}
+.svacts button[disabled]{opacity:.35}
+html.th-lp .svrow,html.th-lp .svrow button,html.th-lp .svacts button{border-radius:0}
 .sepov{position:fixed;inset:0;z-index:40;background:rgba(10,10,11,.92);display:none;place-items:center;padding:24px}
 .sepov.on{display:grid}
 .sepbox{width:min(92vw,380px);background:#232324;border-radius:20px;padding:22px 20px;text-align:center}
@@ -1143,19 +1158,27 @@ html.th-lp .fd .lim{border-radius:0}
     <button data-mode="split" data-model="ht4" id="dLight" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="15" r="3"/></svg><span>가벼운 4악기 분리<small>보컬 · 드럼 · 베이스 · 나머지 · 그래픽카드 없어도 돼요</small></span></button>
   </div>
   <p class="dnote" id="dNote">처음 한 번 AI 모델(약 172MB)을 받아요. 와이파이에서 쓰세요. 처리 중에는 화면을 켜 두세요.</p>
-  <p class="dnote"><button class="infolnk">이용 안내 · 출처</button></p>
+  <p class="dnote"><button class="infolnk">이용 안내 · 출처</button> · <button class="savedlnk">저장된 분리 결과 관리</button></p>
 </div>
 <div class="sheet dsheet" id="shDrumSaved" role="dialog" aria-label="저장된 악기 분리">
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 결과</h3><button class="x" data-close>×</button></div>
-  <p class="lead" id="dsInfo">이 곡의 분리 결과가 기기에 저장돼 있어요. 다시 열어도 바로 적용돼요.</p>
+  <p class="lead" id="dsInfo">이 곡의 분리 결과가 이 브라우저 안에 저장돼 있어요. 다시 열어도 바로 적용되고, 곡을 목록에서 지우면 분리 결과도 같이 지워져요.</p>
   <div class="dch">
     <button id="dsExport"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg><span>공유용 파일로 내보내기<small>다른 사람이 이 파일을 '곡'으로 열면 분리 없이 바로 악기 버튼이 나와요 · 저작권 있는 곡은 공유하지 마세요</small></span></button>
     <button id="dsRedo" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span>다른 모델로 다시 분리<small>지금 결과를 지우고 고품질 6악기 / 빠른 4악기 중에서 다시 골라요</small></span></button>
     <button id="dsDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>이 곡의 분리 결과 삭제<small>원곡은 그대로 남아요</small></span></button>
   </div>
   <p class="dnote">재생 화면의 드럼 · 베이스 · 나머지 버튼으로 각 악기를 켜고 끌 수 있어요.</p>
-  <p class="dnote"><button class="infolnk">이용 안내 · 출처</button></p>
+  <p class="dnote"><button class="infolnk">이용 안내 · 출처</button> · <button class="savedlnk">저장된 분리 결과 관리</button></p>
+</div>
+<div class="sheet dsheet" id="shSaved" role="dialog" aria-label="저장된 분리 결과">
+  <div class="grab"></div>
+  <div class="sh"><h3>저장된 분리 결과</h3><button class="x" data-close>×</button></div>
+  <p class="lead">악기 분리와 피아노 채보 결과는 이 브라우저 안(이 컴퓨터)에만 저장돼요. 곡을 목록에서 지우면 같이 지워지고, <b>30일 동안 열지 않은 곡은 자동으로 지워져요.</b> 원본 파일을 먼저 버린 곡도 여기서 지울 수 있어요.</p>
+  <div class="svtot" id="svTot"></div>
+  <div class="svlist" id="svList"></div>
+  <div class="svacts"><button id="svAll">전부 삭제</button></div>
 </div>
 <div class="sheet dsheet" id="shInfo" role="dialog" aria-label="이용 안내와 출처">
   <div class="grab"></div>
@@ -1222,7 +1245,7 @@ tb.onclick=()=>{
 function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
   const what=WEB?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
-  $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 기기에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 이 브라우저 안에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용되고, 곡을 목록에서 지우면 분리 결과도 같이 지워져요.';
   $('dsRedo').hidden=!WEB;   // web: clear this result and pick a model again
   $('dsExport').hidden=!WEB;  // sharing files is a web-version feature
   P.sheet('shDrumSaved');
@@ -1261,11 +1284,61 @@ async function dropStems(t){
   try{await store.del(KEY(t));await store.del(OLD(t));await store.del('notes:'+t.key);await store.del('tknotes:'+t.key)}catch(e){}
 }
 $('dsRedo').onclick=async()=>{const t=P.cur();P.closeSheet();if(!t||!t.stems)return;await dropStems(t);setTimeout(()=>tb.click(),250)};
+/* ---------- saved separations: meta record per song (name · size · last used), manager sheet, 30-day auto clean ---------- */
+const MKEY=k=>'meta:'+k, KEEP_DAYS=30;
+function touchMeta(t,size){store.get(MKEY(t.key)).then(m=>store.put(MKEY(t.key),{name:t.title||(m&&m.name)||'',size:size||(m&&m.size)||0,used:Date.now()})).catch(()=>{})}
+async function forgetKey(k){
+  for(const t of P.tracks)if(t.key===k&&t.stems){const s=t.stems;try{s.st.pause();s.src.disconnect();s.mg.disconnect()}catch(e){}try{URL.revokeObjectURL(s.st.src)}catch(e){}t.stems=null;t.el.muted=false;if(PV.key===k)pvClose(true)}
+  for(const x of ['v4:'+k,'v3:'+k,k,'notes:'+k,'tknotes:'+k,MKEY(k)])try{await store.del(x)}catch(e){}
+  ui();
+}
+const nameOf=k=>{const m=/^abloop:(.*):\d+$/.exec(k);return m?m[1]:k};
+async function savedList(){
+  const keys=await store.run('readonly',s=>s.getAllKeys());
+  const out=[];
+  for(const sk of keys||[]){
+    if(typeof sk!=='string')continue;const m=/^(?:v[34]|tknotes|notes):(.*)$/.exec(sk);if(!m)continue;const k=m[1];   // separations and piano transcriptions
+    if(out.some(o=>o.k===k))continue;
+    let meta=await store.get(MKEY(k));
+    if(!meta){const r=sk.startsWith('v')?await store.get(sk):null;const b=r&&(r.blob||r);meta={name:nameOf(k),size:(b&&b.size)||0,used:Date.now()};await store.put(MKEY(k),meta)}   // results from before this list existed: start their 30 days now
+    const sep=keys.includes('v4:'+k)||keys.includes('v3:'+k),pno=keys.includes('tknotes:'+k)||keys.includes('notes:'+k);
+    out.push({k,name:meta.name||nameOf(k),size:meta.size||0,used:meta.used||Date.now(),sep,pno});
+  }
+  return out.sort((a,b)=>b.used-a.used);
+}
+async function autoClean(){
+  try{const cut=Date.now()-KEEP_DAYS*864e5;for(const e of await savedList())if(e.used<cut&&!P.tracks.some(t=>t.key===e.k))await forgetKey(e.k)}catch(e){}
+}
+setTimeout(autoClean,4000);
+const fmtMB=b=>b>=1048576*1024?(b/1073741824).toFixed(1)+'GB':Math.max(1,Math.round(b/1048576))+'MB';
+const ago=ms=>{const d=Math.floor((Date.now()-ms)/864e5);return d<=0?'오늘':d+'일 전'};
+async function openSavedList(){
+  const L=$('svList');L.innerHTML='<div class="svempty">불러오는 중…</div>';P.sheet('shSaved');
+  let list=[];try{list=await savedList()}catch(e){}
+  const tot=list.reduce((a,e)=>a+e.size,0);
+  $('svTot').textContent=list.length?`${list.length}곡 · 모두 ${fmtMB(tot)}`:'';
+  $('svAll').disabled=!list.length;
+  L.innerHTML=list.length?list.map(e=>{const left=KEEP_DAYS-Math.floor((Date.now()-e.used)/864e5);
+    return `<div class="svrow" data-k="${encodeURIComponent(e.k)}"><div class="tx"><b>${e.name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</b><span${left<=7?' class="old"':''}>${[e.sep?'악기 분리 '+fmtMB(e.size):'',e.pno?'피아노 채보':''].filter(Boolean).join(' + ')} · 마지막 사용 ${ago(e.used)} · ${left>0?left+'일 뒤 자동 삭제':'곧 자동 삭제'}</span></div><button data-del>삭제</button></div>`}).join('')
+    :'<div class="svempty">저장된 분리 결과가 없어요.</div>';
+}
+document.querySelectorAll('.savedlnk').forEach(b=>b.onclick=openSavedList);
+$('svList').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=decodeURIComponent(b.closest('.svrow').dataset.k);await forgetKey(k);P.toast('분리 결과를 삭제했어요');openSavedList()};
+$('svAll').onclick=async()=>{const list=await savedList();for(const e of list)await forgetKey(e.k);P.toast('저장된 분리 결과를 모두 삭제했어요');openSavedList()};
+document.querySelector('#shSaved [data-close]').onclick=()=>P.closeSheet();
+
+/* a song removed from the list takes its saved separation with it (unless the same file is still in the list) */
+window.ABSTEMS_FORGET=async t=>{
+  if(t.stems){const s=t.stems;try{s.st.pause();s.src.disconnect();s.mg.disconnect()}catch(e){}try{URL.revokeObjectURL(s.st.src)}catch(e){}t.stems=null}
+  if(PV.key===t.key)pvClose(true);
+  if(!t.key||P.tracks.some(o=>o.key===t.key))return;
+  await forgetKey(t.key);
+};
 $('dsDel').onclick=async()=>{
   const t=P.cur();P.closeSheet();if(!t||!t.stems)return;
   const s=t.stems;s.st.pause();try{s.src.disconnect();s.mg.disconnect()}catch(e){}URL.revokeObjectURL(s.st.src);
   t.stems=null;t.el.muted=false;if(PV.key===t.key)pvClose(true);ui();
-  try{await store.del(KEY(t));await store.del(OLD(t));await store.del('notes:'+t.key);await store.del('tknotes:'+t.key)}catch(e){}
+  await forgetKey(t.key);
   P.toast('분리 결과를 삭제했어요');
 };
 $('sCancel').onclick=()=>{cancelled=true;$('sMsg').textContent='취소하는 중…';try{abort&&abort.abort()}catch(e){}};
@@ -1425,6 +1498,7 @@ async function restore(t){
 let actx=null;
 window.addEventListener('abvol',()=>{for(const t of P.tracks)if(t.stems&&t.stems.vg)t.stems.vg.gain.setTargetAtTime(P.vol(),actx.currentTime,0.02)});
 function attachStems(t,blob,parts,fromStore){
+  touchMeta(t,blob.size);
   if(!fromStore)store.put(KEY(t),{parts,blob}).then(()=>store.del(OLD(t))).catch(()=>P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요'));
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}
   actx.resume();
@@ -1583,7 +1657,7 @@ async function transcribe(t){
     const t0=performance.now();show('피아노 채보 중',0,'처리를 시작해요');
     const notes=await TK.transcribe(TKS,{ch},f=>{if(cancelled)return;const el=(performance.now()-t0)/1000;show('피아노 채보 중',f*100,`남은 시간 약 ${mmss(el/f*(1-f))}`)},()=>cancelled);
     if(cancelled)throw new Error('cancel');
-    try{await store.put('tknotes:'+t.key,notes)}catch(e){}
+    try{await store.put('tknotes:'+t.key,notes);touchMeta(t)}catch(e){}
     return notes;
   }catch(e){if(e.message==='cancel'||cancelled)P.toast('취소했어요');else{console.error(e);P.toast('채보 실패: '+(e.message||e).toString().slice(0,50))}return null}
   finally{busy=false;busySrc=null;$('sepOv').classList.remove('on')}
