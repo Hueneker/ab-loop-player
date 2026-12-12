@@ -843,6 +843,16 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
   .mcard{grid-row:span 2}.presets{grid-column:2}.bpm{font-size:64px}
 }
 </style>
+<style>
+/* tempo scale under the BPM slider (placed at the real tempo on the 30-300 range; the current tempo's name lights up) */
+.metro .mscale{position:relative;height:16px;margin-top:-14px}
+.metro .mscale span{position:absolute;top:0;transform:translateX(-50%);font:500 10px 'Oswald',sans-serif;letter-spacing:.14em;color:#8d96a3;white-space:nowrap}
+.metro .mscale span:first-child{transform:none;left:2px!important}
+.metro .mscale span:last-child{transform:translateX(-100%);left:calc(100% - 2px)!important}
+.metro .mscale span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:4px;background:#3a4552}
+.metro .mscale span:first-child::before,.metro .mscale span:last-child::before{display:none}
+.metro .mscale span.on{color:#f2b134}
+</style>
 <section class="metro" id="metro" aria-label="메트로놈">
   <div class="mtop">
     <span class="mtitle">메트로놈</span>
@@ -864,6 +874,7 @@ input.mrange{width:100%;height:44px;accent-color:var(--mb);margin:0}
       <button class="opt" id="oPat"><span class="v" id="vPat">♩</span><span class="l">Pattern</span></button>
     </div>
     <input type="range" class="mrange" id="mRange" min="30" max="300" step="1" value="120" aria-label="BPM">
+    <div class="mscale" aria-hidden="true"><span data-lo="" data-hi="" style="left:calc(9px + (100% - 18px) * 0.0000)">30</span><span data-lo="67" data-hi="76" style="left:calc(9px + (100% - 18px) * 0.1556)">ANDANTE</span><span data-lo="121" data-hi="156" style="left:calc(9px + (100% - 18px) * 0.4000)">ALLEGRO</span><span data-lo="177" data-hi="200" style="left:calc(9px + (100% - 18px) * 0.5852)">PRESTO</span><span data-lo="" data-hi="" style="left:calc(9px + (100% - 18px) * 1.0000)">300</span></div>
     <div class="mctl">
       <button class="nb" data-bd="-5">-5</button><button class="nb" data-bd="-1">-1</button>
       <button class="mplay" id="mPlay" aria-label="메트로놈 시작/정지"><svg id="mIco" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
@@ -956,7 +967,7 @@ function setBpm(b){
   const w=Math.floor(M.bpm),f=Math.round((M.bpm-w)*100);
   $('mBpm').innerHTML=w+'<small>.'+String(f).padStart(2,'0')+'</small>';
   $('mSec').textContent=(60/M.bpm).toFixed(3)+'sec';$('mName').textContent=tempoName(M.bpm);
-  $('mRange').value=M.bpm;renderPre();pendW();
+  $('mRange').value=M.bpm;renderPre();pendW();document.querySelectorAll('.mscale span').forEach(s=>s.classList.toggle('on',s.dataset.lo!==''&&M.bpm>=+s.dataset.lo&&M.bpm<=+s.dataset.hi));
 }
 function setBeat(n){M.beat=n;store('beat',n);$('vBeat').textContent=n;renderDots(-1);renderPre()}
 function setPat(k){M.pat=k;store('pat',k);$('vPat').innerHTML=noteSvg(k,30)}
