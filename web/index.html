@@ -1058,6 +1058,13 @@ if(recall('view','player')==='metro')show('metro');
 .drng button.on{background:var(--mint);color:#111}
 .drng button:disabled{opacity:.35}
 .dnote{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.pick{margin:2px 0 12px}.pick h4{margin:0 0 8px;font-size:14px;color:#e8e8ea}
+.pkrow{display:flex;flex-wrap:wrap;gap:6px}
+.pk{display:flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:17px;border:1.5px solid var(--mint);background:var(--mint);color:#111;font-size:14px;font-weight:700}
+.pk.off{background:none;color:#9a9aa0;border-color:#4a4a4e}
+.pk.fix{background:#2c2c2f;color:#cfcfd3;border:1.5px dashed #5a5a5e;pointer-events:none}
+.pkinfo{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.5}.pkinfo b{color:var(--mint)}
+html.th-lp .pk{border-radius:0}
 .savedlnk{background:none;border:0;padding:0;color:var(--mint);font-size:12px;text-decoration:underline;cursor:pointer}
 .svtot{font-size:13px;color:#d6d6da;margin:0 0 8px}
 .svlist{display:flex;flex-direction:column;gap:6px;max-height:min(46vh,420px);overflow-y:auto}
@@ -1156,6 +1163,7 @@ html.th-lp .fd .lim{border-radius:0}
   <div class="grab"></div>
   <div class="sh"><h3>악기 분리 (AI) · 시험 기능</h3><button class="x" data-close>×</button></div>
   <p class="lead" id="dLead">곡을 드럼 · 베이스 · 나머지 악기로 한 번 나눠 두면, 재생 중에 버튼으로 각각 바로 끄고 켤 수 있어요. 폰 안에서만 처리돼요.</p>
+  <div class="pick" id="dPick"><h4>남길 악기 고르기</h4><div class="pkrow" id="pkRow"></div><div class="pkinfo" id="pkInfo"></div></div>
   <div class="dch">
     <button data-mode="split" data-model="bs6" id="dBest"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg><span><b id="dName" style="font-weight:700">악기 분리하기</b><small id="dSub">드럼 제거 · 베이스 제거 · 드럼+베이스만 모두 가능</small></span></button>
     <button data-mode="split" data-model="ht4" id="dLight" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="15" r="3"/></svg><span>가벼운 4악기 분리<small>보컬 · 드럼 · 베이스 · 나머지 · 그래픽카드 없어도 돼요</small></span></button>
@@ -1249,6 +1257,7 @@ function openSaved(t){
   const mb=t.stems.size?(t.stems.size/1048576).toFixed(0)+'MB':'';
   const what=WEB?'('+t.stems.parts.map(k=>NAMES[k]).join(' · ')+')':'';
   $('dsInfo').textContent='이 곡의 분리 결과'+what+'가 이 브라우저 안에 저장돼 있어요'+(mb?' ('+mb+')':'')+'. 다시 열어도 바로 적용돼요.';
+  store.get(MKEY(t.key)).then(x=>{if(x&&x.size)$('dsInfo').textContent='이 곡의 분리 결과'+what+'가 이 브라우저 안에 저장돼 있어요 ('+fmtMB(x.size)+'). 다시 열어도 바로 적용돼요.'}).catch(()=>{});   // stored size (compressed), not the playback WAV
   $('dsRedo').hidden=!WEB;   // web: clear this result and pick a model again
   $('dsExport').hidden=!WEB;  // sharing files is a web-version feature
   P.sheet('shDrumSaved');
@@ -1280,11 +1289,26 @@ mix.onclick=e=>{const t=P.cur();if(!t||!t.stems)return;
 
 document.querySelectorAll('#shDrum [data-mode]').forEach(b=>b.onclick=()=>{if(b.disabled)return;P.closeSheet();run(WEB?b.dataset.model:null)});
 $('shDrum').querySelector('[data-close]').onclick=()=>P.closeSheet();
+/* ---------- which parts to keep: unpicked ones are left in "나머지" (the model still computes all of them; only storage shrinks) ---------- */
+const PICK_ALL=()=>WEB?['vocal','piano','guitar','drum','bass']:['drum','bass'];
+function keepParts(){let k=null;try{k=JSON.parse(localStorage.getItem('abloop.keep')||'null')}catch(e){}const A=PICK_ALL();k=Array.isArray(k)?k.filter(x=>A.includes(x)):A;return k.length?k:A}
+function renderPick(){
+  const A=PICK_ALL(),K=keepParts();
+  $('pkRow').innerHTML=A.map(k=>`<button class="pk${K.includes(k)?'':' off'}" data-pk="${k}" aria-pressed="${K.includes(k)}">${K.includes(k)?'✓ ':''}${NAMES[k]}</button>`).join('')+'<button class="pk fix" tabindex="-1">나머지 (항상)</button>';
+  if(WEB){const hi=K.length+1,lo=K.filter(k=>['vocal','drum','bass'].includes(k)).length+1;
+    $('pkInfo').innerHTML=`고품질 6악기는 <b>${hi}트랙</b>, 가벼운 4악기는 <b>${Math.max(2,lo)}트랙</b>으로 저장돼요. 고르지 않은 악기는 '나머지'에 합쳐져요. 분리 시간은 그대로이고 저장 공간만 줄어요.`}
+  else $('pkInfo').innerHTML=`<b>${K.length+1}트랙</b>으로 저장돼요. 고르지 않은 악기는 '나머지'에 합쳐져요.`;
+}
+$('pkRow').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;let K=keepParts();const k=b.dataset.pk;
+  if(K.includes(k)){if(K.length===1){P.toast('악기를 하나 이상 골라 주세요');return}K=K.filter(x=>x!==k)}else K=PICK_ALL().filter(x=>x===k||K.includes(x));
+  try{localStorage.setItem('abloop.keep',JSON.stringify(K))}catch(x){}renderPick()};
+renderPick();
+
 $('shDrumSaved').querySelector('[data-close]').onclick=()=>P.closeSheet();
 async function dropStems(t){
   const s=t.stems;s.st.pause();try{s.src.disconnect();s.mg.disconnect()}catch(e){}URL.revokeObjectURL(s.st.src);
   t.stems=null;t.el.muted=false;if(PV.key===t.key)pvClose(true);ui();
-  try{await store.del(KEY(t));await store.del(OLD(t));await store.del('notes:'+t.key);await store.del('tknotes:'+t.key)}catch(e){}
+  try{await store.del(K5(t));await store.del(KEY(t));await store.del(OLD(t));await store.del('notes:'+t.key);await store.del('tknotes:'+t.key)}catch(e){}
 }
 $('dsRedo').onclick=async()=>{const t=P.cur();P.closeSheet();if(!t||!t.stems)return;await dropStems(t);setTimeout(()=>tb.click(),250)};
 /* ---------- saved separations: meta record per song (name · size · last used), manager sheet, 30-day auto clean ---------- */
@@ -1292,7 +1316,7 @@ const MKEY=k=>'meta:'+k, KEEP_DAYS=30;
 function touchMeta(t,size){store.get(MKEY(t.key)).then(m=>store.put(MKEY(t.key),{name:t.title||(m&&m.name)||'',size:size||(m&&m.size)||0,used:Date.now()})).catch(()=>{})}
 async function forgetKey(k){
   for(const t of P.tracks)if(t.key===k&&t.stems){const s=t.stems;try{s.st.pause();s.src.disconnect();s.mg.disconnect()}catch(e){}try{URL.revokeObjectURL(s.st.src)}catch(e){}t.stems=null;t.el.muted=false;if(PV.key===k)pvClose(true)}
-  for(const x of ['v4:'+k,'v3:'+k,k,'notes:'+k,'tknotes:'+k,MKEY(k)])try{await store.del(x)}catch(e){}
+  for(const x of ['v5:'+k,'v4:'+k,'v3:'+k,k,'notes:'+k,'tknotes:'+k,MKEY(k)])try{await store.del(x)}catch(e){}
   ui();
 }
 const nameOf=k=>{const m=/^abloop:(.*):\d+$/.exec(k);return m?m[1]:k};
@@ -1300,11 +1324,11 @@ async function savedList(){
   const keys=await store.run('readonly',s=>s.getAllKeys());
   const out=[];
   for(const sk of keys||[]){
-    if(typeof sk!=='string')continue;const m=/^(?:v[34]|tknotes|notes):(.*)$/.exec(sk);if(!m)continue;const k=m[1];   // separations and piano transcriptions
+    if(typeof sk!=='string')continue;const m=/^(?:v[345]|tknotes|notes):(.*)$/.exec(sk);if(!m)continue;const k=m[1];   // separations and piano transcriptions
     if(out.some(o=>o.k===k))continue;
     let meta=await store.get(MKEY(k));
-    if(!meta){const r=sk.startsWith('v')?await store.get(sk):null;const b=r&&(r.blob||r);meta={name:nameOf(k),size:(b&&b.size)||0,used:Date.now()};await store.put(MKEY(k),meta)}   // results from before this list existed: start their 30 days now
-    const sep=keys.includes('v4:'+k)||keys.includes('v3:'+k),pno=keys.includes('tknotes:'+k)||keys.includes('notes:'+k);
+    if(!meta){const r=sk.startsWith('v')?await store.get(sk):null;const b=r&&(r.blob||r);meta={name:nameOf(k),size:r&&r.sizes?r.sizes.reduce((a,c)=>a+c,0):(b&&b.size)||0,used:Date.now()};await store.put(MKEY(k),meta)}   // results from before this list existed: start their 30 days now
+    const sep=keys.includes('v5:'+k)||keys.includes('v4:'+k)||keys.includes('v3:'+k),pno=keys.includes('tknotes:'+k)||keys.includes('notes:'+k);
     out.push({k,name:meta.name||nameOf(k),size:meta.size||0,used:meta.used||Date.now(),sep,pno});
   }
   return out.sort((a,b)=>b.used-a.used);
@@ -1487,9 +1511,12 @@ async function restore(t){
   t._checked=true;
   try{
     store.del(t.key).catch(()=>{});                       // drum-only results from an early version
+    const r5=await store.get(K5(t));
+    if(r5&&r5.blobs){const wav=await SC.unpack(r5);if(!t.stems&&P.tracks.includes(t)){attachStems(t,wav,r5.parts,true);if(t===P.cur())P.toast('저장된 악기 분리를 적용했어요')}return}
     let r=await store.get(KEY(t)),parts=r&&r.parts,blob=r&&r.blob;
     if(!blob){blob=await store.get(OLD(t));parts=LEGACY}
-    if(blob&&!t.stems&&P.tracks.includes(t)){attachStems(t,blob,parts,true);if(t===P.cur())P.toast('저장된 악기 분리를 적용했어요')}
+    if(blob&&!t.stems&&P.tracks.includes(t)){attachStems(t,blob,parts,true);if(t===P.cur())P.toast('저장된 악기 분리를 적용했어요');
+      setTimeout(()=>{if(t.stems)saveStems(t,blob,parts)},4000)}   // results saved before compression: pack them now
   }catch(e){}
 }
 
@@ -1497,9 +1524,91 @@ async function restore(t){
    time, loop, speed and video; each part has its own gain for instant on/off ---------- */
 let actx=null;
 window.addEventListener('abvol',()=>{for(const t of P.tracks)if(t.stems&&t.stems.vg)t.stems.vg.gain.setTargetAtTime(P.vol(),actx.currentTime,0.02)});
+
+/* ---------- compressed storage: each separated part is kept as Ogg Opus (128 kbps stereo, about a tenth of the WAV);
+   when the song opens it is unpacked, one part at a time, into the WAV the player streams from ---------- */
+const K5=t=>'v5:'+t.key;
+const SC=(()=>{
+  const T=new Uint32Array(256);for(let i=0;i<256;i++){let r=i<<24;for(let j=0;j<8;j++)r=(r&0x80000000)?((r<<1)^0x04C11DB7):(r<<1);T[i]=r>>>0}
+  const crc=b=>{let c=0;for(let i=0;i<b.length;i++)c=((c<<8)^T[((c>>>24)^b[i])&255])>>>0;return c};
+  function page(data,granule,serial,seq,flags){
+    const segs=[];let n=data.length;while(n>=255){segs.push(255);n-=255}segs.push(n);
+    const h=new Uint8Array(27+segs.length),v=new DataView(h.buffer);
+    h.set([79,103,103,83]);h[4]=0;h[5]=flags;
+    v.setUint32(6,granule%4294967296,true);v.setUint32(10,Math.floor(granule/4294967296),true);
+    v.setUint32(14,serial,true);v.setUint32(18,seq,true);v.setUint32(22,0,true);h[26]=segs.length;h.set(segs,27);
+    const p=new Uint8Array(h.length+data.length);p.set(h);p.set(data,h.length);
+    new DataView(p.buffer).setUint32(22,crc(p),true);return p;
+  }
+  function ogg(packets,preskip,inRate){
+    const serial=(Math.random()*2**31)|0,out=[];let seq=0;
+    const head=new Uint8Array(19),hv=new DataView(head.buffer);
+    head.set([79,112,117,115,72,101,97,100]);head[8]=1;head[9]=2;hv.setUint16(10,preskip,true);hv.setUint32(12,inRate,true);hv.setInt16(16,0,true);head[18]=0;
+    out.push(page(head,0,serial,seq++,2));
+    const vendor=new TextEncoder().encode('abloop'),tags=new Uint8Array(8+4+vendor.length+4),tv=new DataView(tags.buffer);
+    tags.set([79,112,117,115,84,97,103,115]);tv.setUint32(8,vendor.length,true);tags.set(vendor,12);tv.setUint32(12+vendor.length,0,true);
+    out.push(page(tags,0,serial,seq++,0));
+    let g=0;packets.forEach((pk,i)=>{g+=pk.samples;out.push(page(pk.data,g,serial,seq++,i===packets.length-1?4:0))});
+    return new Blob(out,{type:'audio/ogg'});
+  }
+  const idle=()=>new Promise(r=>setTimeout(r,0));
+  async function enc(L,R,sr){
+    const n48=Math.ceil(L.length*48000/sr),oc=new OfflineAudioContext(2,n48,48000),b=oc.createBuffer(2,L.length,sr);
+    b.copyToChannel(L,0);b.copyToChannel(R,1);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();
+    const r=await oc.startRendering(),A=r.getChannelData(0),B=r.getChannelData(1);
+    const pk=[];let pre=312,err=null;
+    const e=new AudioEncoder({output:(c,m)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);pk.push({data:d,samples:Math.round(c.duration*48/1000)});
+        const ds=m&&m.decoderConfig&&m.decoderConfig.description;if(ds){const u=new Uint8Array(ds.buffer||ds);if(u.length>=12)pre=u[10]|u[11]<<8}},error:x=>{err=x}});
+    e.configure({codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:128000});
+    for(let s0=0;s0<n48;s0+=48000){
+      const k=Math.min(48000,n48-s0),d=new Float32Array(k*2);d.set(A.subarray(s0,s0+k));d.set(B.subarray(s0,s0+k),k);
+      e.encode(new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(s0/48*1000),data:d}));
+      if(e.encodeQueueSize>20)await idle();
+    }
+    await e.flush();e.close();if(err)throw err;
+    return ogg(pk,pre,sr);
+  }
+  async function pack(blob,parts){      // our 68-byte-header WAV → {parts, opus blobs}; null where the browser can't encode Opus
+    if(typeof AudioEncoder==='undefined'||typeof AudioData==='undefined')return null;
+    const v=new DataView(await blob.slice(0,68).arrayBuffer()),C=v.getUint16(22,true),sr=v.getUint32(24,true),n=Math.floor((blob.size-68)/(2*C));
+    const blobs=[],sizes=[],FR=1<<18;
+    for(let p=0;p<parts.length;p++){
+      const L=new Float32Array(n),R=new Float32Array(n);
+      for(let f0=0;f0<n;f0+=FR){const f1=Math.min(n,f0+FR),pcm=new Int16Array(await blob.slice(68+f0*C*2,68+f1*C*2).arrayBuffer());
+        for(let i=0,j=p*2;i<f1-f0;i++,j+=C){L[f0+i]=pcm[j]/32767;R[f0+i]=pcm[j+1]/32767}await idle()}
+      const o=await enc(L,R,sr);blobs.push(o);sizes.push(o.size);
+    }
+    return {parts,codec:'opus',sr,frames:n,sizes,blobs};
+  }
+  async function unpack(rec){           // → the playable WAV
+    const n=rec.frames,sr=rec.sr||44100,C=rec.parts.length*2;
+    const buf=new ArrayBuffer(68+n*C*2),z={a:new Float32Array(1),s:0,o:0};
+    new Uint8Array(buf).set(new Uint8Array(await wavN(Array(C).fill(z),0,sr).arrayBuffer()).slice(0,68));
+    const hv=new DataView(buf);hv.setUint32(4,60+n*C*2,true);hv.setUint32(64,n*C*2,true);
+    const pcm=new Int16Array(buf,68),AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:sr});
+    try{for(let p=0;p<rec.parts.length;p++){
+      const ab=await ac.decodeAudioData(await rec.blobs[p].arrayBuffer());
+      const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,k=Math.min(n,L.length);
+      for(let i=0,j=p*2;i<k;i++,j+=C){const l=L[i],r=R[i];pcm[j]=(l>1?1:l<-1?-1:l)*32767;pcm[j+1]=(r>1?1:r<-1?-1:r)*32767}
+      await idle();
+    }}finally{ac.close()}
+    return new Blob([buf],{type:'audio/wav'});
+  }
+  return {pack,unpack};
+})();
+async function saveStems(t,blob,parts){
+  try{
+    const rec=await SC.pack(blob,parts);
+    if(rec){if(!t.stems)return;   // deleted while it was being packed
+      await store.put(K5(t),rec);try{await store.del(KEY(t));await store.del(OLD(t))}catch(e){}
+      touchMeta(t,rec.sizes.reduce((a,b)=>a+b,0));return}
+  }catch(e){console.warn('Opus packing failed; keeping WAV',e)}
+  try{await store.put(KEY(t),{parts,blob});await store.del(OLD(t));touchMeta(t,blob.size)}
+  catch(e){P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요')}
+}
 function attachStems(t,blob,parts,fromStore){
-  touchMeta(t,blob.size);
-  if(!fromStore)store.put(KEY(t),{parts,blob}).then(()=>store.del(OLD(t))).catch(()=>P.toast('저장 공간이 부족해서 분리 결과를 저장하지 못했어요'));
+  touchMeta(t);
+  if(!fromStore)setTimeout(()=>saveStems(t,blob,parts),300);
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;actx=new C()}
   actx.resume();
   const C=parts.length*2;
@@ -1822,11 +1931,11 @@ window.importAbloop=async f=>{
     new Uint8Array(buf).set(hdr);const hv=new DataView(buf);hv.setUint32(4,60+n*C*2,true);hv.setUint32(64,n*C*2,true);
     const pcm=new Int16Array(buf,68),mL=new Float32Array(n),mR=new Float32Array(n);
     const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:sr});
-    let off=12+jl;
+    let off=12+jl;const pb=[];
     for(let p=0;p<meta.parts.length;p++){
       if(cancelled)throw new Error('cancel');
       show(null,p/meta.parts.length*100,`${NAMES[meta.parts[p]]||meta.parts[p]} 푸는 중 (${p+1}/${meta.parts.length})`);
-      const ab=await ac.decodeAudioData(await f.slice(off,off+meta.sizes[p]).arrayBuffer());off+=meta.sizes[p];
+      const part=f.slice(off,off+meta.sizes[p]);pb.push(part);const ab=await ac.decodeAudioData(await part.arrayBuffer());off+=meta.sizes[p];
       const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,k=Math.min(n,L.length);
       for(let i=0,j=p*2;i<k;i++,j+=C){const l=L[i],r=R[i];pcm[j]=(l>1?1:l<-1?-1:l)*32767;pcm[j+1]=(r>1?1:r<-1?-1:r)*32767;mL[i]+=l;mR[i]+=r}
     }
@@ -1838,7 +1947,8 @@ window.importAbloop=async f=>{
     if(P.tracks.length===before||!t)throw new Error('곡을 추가하지 못했어요');
     t._checked=true;t.title=meta.title||t.title;t.sub=meta.sub||'';
     if(meta.a!=null)t.a=meta.a;if(meta.b!=null)t.b=meta.b;
-    attachStems(t,stemBlob,meta.parts);
+    if(meta.codec==='opus'){attachStems(t,stemBlob,meta.parts,true);store.put(K5(t),{parts:meta.parts,codec:'opus',sr,frames:n,sizes:meta.sizes,blobs:pb}).then(()=>touchMeta(t,meta.sizes.reduce((a,c)=>a+c,0))).catch(()=>{})}
+    else attachStems(t,stemBlob,meta.parts);
     if(meta.vols)for(const k in meta.vols)if(meta.parts.includes(k))setVolPart(t,k,meta.vols[k]);
     if(meta.on)for(const k in meta.on)if(meta.parts.includes(k)&&meta.on[k]===false)setPart(t,k,false);   // muted / solo state
     P.select(P.tracks.indexOf(t),false);P.renderList();
@@ -1882,8 +1992,9 @@ async function run(kind){
         const f=Math.max(0,Math.min(1,p.fraction||0)),el=(performance.now()-t0)/1000;
         show(null,f*100,f>0.03?`남은 시간 약 ${mmss(el/f*(1-f))}`:'처리를 시작해요');
       }});
-      const S=res.stems,src2=six?{vocal:'vocals',piano:'piano',guitar:'guitar',drum:'drums',bass:'bass'}:{vocal:'vocals',drum:'drums',bass:'bass'};
+      const S=res.stems;let src2=six?{vocal:'vocals',piano:'piano',guitar:'guitar',drum:'drums',bass:'bass'}:{vocal:'vocals',drum:'drums',bass:'bass'};
       show('마무리 중',100,'');
+      {const KP=keepParts(),f=Object.fromEntries(Object.entries(src2).filter(([k])=>KP.includes(k)));if(Object.keys(f).length)src2=f}   // unpicked parts stay inside "나머지"
       // "나머지" = the original minus every named part, so all buttons on = the original song
       const rl=new Float32Array(n),rr=new Float32Array(n);rl.set(L);rr.set(R);
       for(const k in src2){const x=S[src2[k]];for(let i0=0;i0<n;i0+=1<<19){const i1=Math.min(n,i0+(1<<19));for(let i=i0;i<i1;i++){rl[i]-=x[2*i];rr[i]-=x[2*i+1]}await breathe()}}
@@ -1891,12 +2002,13 @@ async function run(kind){
       chans=[...Object.values(src2).flatMap(m=>inter(S[m])),...planar(rl,rr)];
     }else{
       show('악기 분리 중',0,engine.threads>1?`${engine.threads}개 코어로 처리해요`:'처리를 시작해요');
-      const [[dl,dr],[bl,br]]=await separate(L,R,[0,1]);   // drums, bass; the rest = mix − drums − bass
+      const use=['drum','bass'].filter(k=>keepParts().includes(k));if(!use.length)use.push('drum','bass');
+      const outs=await separate(L,R,use.map(k=>k==='drum'?0:1));   // the rest = mix − the picked parts
       show('마무리 중',100,'');
-      const rl=new Float32Array(n),rr=new Float32Array(n);
-      for(let i=0;i<n;i++){rl[i]=L[i]-dl[i]-bl[i];rr[i]=R[i]-dr[i]-br[i]}
-      parts=['drum','bass','rest'];
-      chans=[...planar(dl,dr),...planar(bl,br),...planar(rl,rr)];
+      const rl=new Float32Array(n),rr=new Float32Array(n);rl.set(L);rr.set(R);
+      for(const [xl,xr] of outs)for(let i=0;i<n;i++){rl[i]-=xl[i];rr[i]-=xr[i]}
+      parts=[...use,'rest'];
+      chans=[...outs.flatMap(([xl,xr])=>planar(xl,xr)),...planar(rl,rr)];
     }
     const blob=WEB?await wavNA(chans,n,44100):wavN(chans,n,44100);
     if(!P.tracks.includes(src)){P.toast('곡이 목록에서 빠져서 분리 결과를 저장하지 않았어요');return}
