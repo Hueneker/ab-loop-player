@@ -149,7 +149,7 @@ html.th-lp .metro .presets .pre.on .tn{color:#10151c}
   <button class="tool" id="openSmall"><svg class="i"><path d="M3 6h6l2 2h10v11H3z"/></svg>곡</button>
   <button class="tool" id="spdBtn"><svg class="i"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg><span id="spdLbl">x1.00</span></button>
   <button class="tool" id="metroBtn"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
-  <button class="tool hot" id="repBtn"><svg class="i" id="repIco"></svg><span id="repLbl">전곡반복</span></button>
+  <button class="tool" id="repBtn"><svg class="i" id="repIco"></svg><span id="repLbl">반복 안 함</span></button>
   <button class="tool" id="slpBtn"><svg class="i"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="slpLbl">타이머</span></button>
 
 </div>
@@ -356,7 +356,7 @@ function addFiles(files){
     el.addEventListener('error',()=>{if(t===T)toast('이 형식은 재생할 수 없어요')});
     el.addEventListener('play',()=>{if(t===T)setIco()});el.addEventListener('pause',()=>{if(t===T)setIco()});
     el.addEventListener('timeupdate',()=>{if(t===T)guard()});
-    el.addEventListener('ended',()=>{if(t!==T)return;if(active(t)){wrap();play()}else if(repMode==='all'&&tracks.length>1)go(1,true);else{seek(0);play()}});
+    el.addEventListener('ended',()=>{if(t!==T)return;if(active(t)){wrap();play()}else if(repMode==='all'&&tracks.length>1)go(1,true);else if(repMode==='off'){if(tracks.indexOf(t)<tracks.length-1)go(1,true);else seek(0)}else{seek(0);play()}});
     el.addEventListener('ratechange',()=>{if(Math.abs(el.playbackRate-curSpeed)>0.001)el.playbackRate=curSpeed});
     tracks.push(t);
   }
@@ -406,7 +406,7 @@ function addYouTube(url){
   el.addEventListener('loadedmetadata',()=>{t.dur=el.duration;applyRate(el);el.volume=vol;if(st0)el.currentTime=st0;if(el._want)el.play();if(t===T)showTrack();renderList()},{once:true});
   el.addEventListener('play',()=>{if(t===T)setIco()});el.addEventListener('pause',()=>{if(t===T)setIco()});
   el.addEventListener('timeupdate',()=>{if(t===T)guard()});
-  el.addEventListener('ended',()=>{if(t!==T)return;if(active(t)){wrap();play()}else if(repMode==='all'&&tracks.length>1)go(1,true);else{seek(0);play()}});
+  el.addEventListener('ended',()=>{if(t!==T)return;if(active(t)){wrap();play()}else if(repMode==='all'&&tracks.length>1)go(1,true);else if(repMode==='off'){if(tracks.indexOf(t)<tracks.length-1)go(1,true);else seek(0)}else{seek(0);play()}});
   el.addEventListener('ratechange',()=>{if(t===T&&Math.abs(el.playbackRate-curSpeed)>0.001)toast('유튜브는 x'+el.playbackRate.toFixed(2)+'로 재생돼요')});
   YT_TRACKS.set(f.id,t);
   tracks.push(t);
@@ -630,9 +630,12 @@ function recall(k,d){try{const v=localStorage.getItem('abloop.'+k);return v==nul
 const REP_ICO={
   all:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
   one:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/><path d="M11 10.5l1.5-1v5"/>'};
-let repMode=recall('repeat','all')==='one'?'one':'all';
-function showRep(){$('repIco').innerHTML=REP_ICO[repMode];$('repLbl').textContent=repMode==='one'?'한곡반복':'전곡반복'}
-$('repBtn').onclick=()=>{repMode=repMode==='one'?'all':'one';store('repeat',repMode);showRep();toast(repMode==='one'?'한 곡 반복':'전체 곡 반복')};
+REP_ICO.off=REP_ICO.all+'<path d="M5 4l14 16"/>';
+/* off (the default) = play to the end of the list once and stop; tap cycles off -> all -> one */
+const REP_LBL={off:'반복 안 함',all:'전곡반복',one:'한곡반복'},REP_TOAST={off:'반복 안 함 · 끝까지 한 번만 재생',all:'전체 곡 반복',one:'한 곡 반복'};
+let repMode=(m=>REP_LBL[m]?m:'off')(recall('repeat2','off'));
+function showRep(){$('repIco').innerHTML=REP_ICO[repMode];$('repLbl').textContent=REP_LBL[repMode];$('repBtn').classList.toggle('hot',repMode!=='off')}
+$('repBtn').onclick=()=>{repMode={off:'all',all:'one',one:'off'}[repMode];store('repeat2',repMode);showRep();toast(REP_TOAST[repMode])};
 showRep();
 
 /* ---------- sleep timer: 1 min ~ 3 h, stops playback and metronome (runs on CLOCK, so it works in the background) ---------- */
