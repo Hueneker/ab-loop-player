@@ -674,9 +674,9 @@ $('fsBtn').onclick=async()=>{
   catch(e){try{(T.pic||T.el).webkitEnterFullscreen()}catch(_){toast('폰을 가로로 돌려 보세요')}}
 };
 document.addEventListener('keydown',e=>{
-  if(document.getElementById('metro')?.classList.contains('on')&&!document.documentElement.classList.contains('mdock'))return;
+  if(document.getElementById('metro')?.classList.contains('on')&&!document.documentElement.classList.contains('msheeton'))return;
   const k=e.key;
-  if(document.documentElement.classList.contains('mdock')&&(k==='m'||k==='M'||k===','||k==='.'||(k==='Escape'&&!openSheet)))return;
+  if(document.documentElement.classList.contains('msheeton')&&(k==='m'||k==='M'||k===','||k==='.'||(k==='Escape'&&!openSheet)))return;
   /* Shift+[ / Shift+] cancel the start / end (by key position, so it works on any keyboard layout) */
   if(e.shiftKey&&(e.code==='BracketLeft'||e.code==='BracketRight')){e.preventDefault();$(e.code==='BracketLeft'?'aX':'bX').click();return}
   /* speed: − slower, + faster (0.05 steps), 0 back to x1.00 — Ctrl/⌘ combos are left to the browser's zoom */
@@ -924,7 +924,7 @@ html.th-lp .msheet .seg button{border-radius:0;background:#1f2833}
   <div class="mname"><span id="mName">Allegro</span><span>·</span><span class="mdots" id="mDots"></span></div>
   <input type="range" id="mRange" min="30" max="300" step="1" value="120" aria-label="BPM">
   <div class="chips" id="mPre"></div>
-  <div class="mrow"><span>박자</span><div class="seg" id="mBeatSeg"><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="6">6</button></div></div>
+  <div class="mrow"><span>박자</span><div class="seg" id="mBeatSeg"><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="5">5</button><button data-b="6">6</button><button data-b="7">7</button><button data-b="8">8</button><button data-b="9">9</button><button data-b="12">12</button></div></div>
   <button class="mgo" id="mPlay" aria-label="메트로놈 시작/정지"><svg id="mIco" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span id="mPlayL">시작</span></button>
   <div hidden><span id="mSec"></span><div id="mPill"></div><span id="vBeat"></span><span id="vPat"></span><span id="vSound"></span><button id="oSound"></button><button id="oBeat"></button><button id="oPat"></button></div>
 </div>
@@ -949,8 +949,8 @@ function show(v){
   if(v==='metro')window.ABP.sheet('metro');else if($('metro').classList.contains('on'))window.ABP.closeSheet();
   closeMenu();
 }
-/* while the sheet is up, M / , / . go to the metronome (html.mdock); closing it any way (×, scrim, Esc) clears that */
-new MutationObserver(()=>{const o=$('metro').classList.contains('on');document.documentElement.classList.toggle('mdock',o);
+/* while the sheet is up, M / , / . go to the metronome (html.msheeton); closing it any way (×, scrim, Esc) clears that */
+new MutationObserver(()=>{const o=$('metro').classList.contains('on');document.documentElement.classList.toggle('msheeton',o);
   document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.view===(o?'metro':'player')))}).observe($('metro'),{attributes:true,attributeFilter:['class']});
 document.querySelectorAll('.navi').forEach(n=>n.onclick=()=>show(n.dataset.view));
 
@@ -1098,7 +1098,7 @@ $('mPlay').onclick=()=>M.on?stop():start();
 /* ---------- controls ---------- */
 document.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>setBpm(Math.round(M.bpm)+Number(b.dataset.bd)));
 document.addEventListener('keydown',e=>{
-  if(!document.documentElement.classList.contains('mdock')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!document.documentElement.classList.contains('msheeton')||e.ctrlKey||e.metaKey||e.altKey)return;
   const tg=e.target;if(tg&&(tg.tagName==='INPUT'&&tg.type!=='range'||tg.tagName==='TEXTAREA'))return;
   const k=e.key;
   if(k==='m'||k==='M'){e.preventDefault();M.on?stop():start()}
