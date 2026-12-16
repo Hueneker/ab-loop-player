@@ -997,7 +997,7 @@ const SOUNDS=[
 ];
 const OLD_SOUND={analog:'classic',digital:'beep',stick:'rim',sine:'beep',metal:'block',wood:'block',noise1:'hihat',noise2:'snare',heart:'kick',hit:'beep',bass:'kick'};
 const DEF_PRE=[80,90,100,110,120,130,140,150,160,170].map(b=>({bpm:b,beat:4}));
-const M={bpm:recall('bpm',120),beat:recall('beat',4),pat:recall('pat','q'),sound:(s=>OLD_SOUND[s]||s)(recall('sound','classic')),pre:recall('pre',DEF_PRE),on:false};
+const M={bpm:recall('bpm',120),beat:recall('beat',4),pat:recall('pat','q'),sound:'classic',pre:recall('pre',DEF_PRE),on:false};
 if(!PATS.some(p=>p.k===M.pat))M.pat='q';
 if(!SOUNDS.some(s=>s.k===M.sound))M.sound='classic';
 
