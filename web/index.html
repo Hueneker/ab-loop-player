@@ -1058,7 +1058,7 @@ function noise(t,peak,len,ftype,freq,q=1){const s=ac.createBufferSource();s.buff
 function voice(t,level){ // level 2 = downbeat, 1 = beat, 0 = subdivision
   const v=[.38,.75,1][level],p=[.85,1,1.3][level];
   switch(M.sound){
-    case 'classic':noise(t,.9*v,.025,'bandpass',2600*p,3);tone(t,'triangle',1250*p,.35*v,.02);break;
+    case 'classic':{const f=[1000,1320,1760][level];tone(t,'sine',f,.95*v,.04);tone(t,'sine',f*2.01,.22*v,.014);noise(t,.22*v,.004,'highpass',4500);break} // the usual metronome tick: short pitched click, higher on the downbeat
     case 'beep':   tone(t,'sine',1000*p,.7*v,.06);tone(t,'sine',2000*p,.12*v,.03);break;
     case 'block':  tone(t,'triangle',1050*p,.8*v,.05,880*p);noise(t,.35*v,.015,'bandpass',2200*p,6);break;
     case 'kick':   tone(t,'sine',150*p,1*v,.32,45);noise(t,.25*v,.008,'highpass',2500);break;
