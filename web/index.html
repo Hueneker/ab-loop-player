@@ -272,6 +272,9 @@ input[type=range]{width:100%;height:40px;accent-color:var(--mint)}
 #shAdd .note{font-size:12px;color:var(--mute);line-height:1.5;margin:8px 2px 0}
 .stage .ytf{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
 .stage.vid .ytf.cur{display:block}
+.trk{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.plist.dragging{scroll-snap-type:none}
+.plist .trk.drag{position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.55);opacity:.96;cursor:grabbing}
 .trk .yt{display:inline-block;margin-left:6px;font:700 9.5px/1 system-ui,sans-serif;color:#fff;background:#d33;border-radius:3px;padding:2px 4px;vertical-align:1px}
 .tool.dis{opacity:.4}
 html.th-lp #shAdd .src,html.th-lp #shAdd input,html.th-lp #shAdd .go{border-radius:0}
@@ -527,12 +530,65 @@ function renderList(){
     return `<button class="trk${t===T?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(t.title)}${t.yt?'<span class="yt">YT</span>':''}</b><span class="m">${ar}${ar?'<i class="dot">·</i>':''}${lp2}</span></span><span class="rm" data-rm="${i}" role="button" aria-label="목록에서 빼기">×</span></button>`;
   }).join('')+'<button class="trk add" id="addBtn">+ 곡 추가</button>';
 }
+let plDragged=false;   // set right after a drag so the drop doesn't also count as a tap
 $('plist').onclick=e=>{
+  if(plDragged){plDragged=false;return}
   const rm=e.target.closest('[data-rm]');if(rm){removeTrack(Number(rm.dataset.rm));return}
   const b=e.target.closest('.trk');if(!b)return;
   if(b.id==='addBtn')return openPick();
   const i=Number(b.dataset.i);if(tracks[i]!==T){vib();select(i)}
 };
+
+/* ---------- playlist: drag a song to change the order
+   mouse: press and drag · touch: hold a moment, then drag (a quick swipe still scrolls the list) ---------- */
+(()=>{
+  const L=$('plist');let d=null;
+  const vert=()=>getComputedStyle(L).flexDirection==='column';   // wide screens list songs top to bottom
+  const pos=e=>vert()?e.clientY:e.clientX;
+  const songs=()=>[...L.querySelectorAll('.trk:not(.add)')];
+  L.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('.trk');
+    if(!b||b.classList.contains('add')||e.target.closest('[data-rm]')||e.button>0||tracks.length<2)return;
+    d={b,x:e.clientX,y:e.clientY,p:pos(e),on:false,touch:e.pointerType!=='mouse'};
+    if(d.touch)d.hold=setTimeout(()=>{if(d&&!d.on)lift()},380);
+  });
+  function lift(){
+    d.on=true;vib();d.b.classList.add('drag');L.classList.add('dragging');
+    const r=d.b.getBoundingClientRect();d.grab=d.p-(vert()?r.top:r.left);
+    requestAnimationFrame(edge);
+  }
+  function place(){   // the dragged song goes before the first other song whose middle is past the pointer
+    const v=vert(),b=d.b;let before=null;
+    for(const x of songs()){if(x===b)continue;const r=x.getBoundingClientRect();if(d.p<(v?r.top+r.height/2:r.left+r.width/2)){before=x;break}}
+    const ref=before||L.querySelector('.trk.add');
+    if(b.nextElementSibling!==ref)L.insertBefore(b,ref);
+    b.style.transform='';const r=b.getBoundingClientRect(),off=d.p-d.grab-(v?r.top:r.left);
+    b.style.transform=v?`translateY(${off}px)`:`translateX(${off}px)`;
+  }
+  function edge(){   // near either end of the list: keep scrolling
+    if(!d||!d.on)return;const r=L.getBoundingClientRect(),v=vert(),a=v?r.top:r.left,z=v?r.bottom:r.right;
+    const s=d.p<a+40?-8:d.p>z-40?8:0;if(s){if(v)L.scrollTop+=s;else L.scrollLeft+=s;place()}
+    requestAnimationFrame(edge);
+  }
+  addEventListener('pointermove',e=>{
+    if(!d)return;d.p=pos(e);
+    if(!d.on){const far=Math.hypot(e.clientX-d.x,e.clientY-d.y)>8;
+      if(d.touch){if(far){clearTimeout(d.hold);d=null}return}   // a swipe: let the list scroll
+      if(!far)return;lift()}
+    e.preventDefault();place();
+  },{passive:false});
+  L.addEventListener('touchmove',e=>{if(d&&d.on)e.preventDefault()},{passive:false});   // holding a song: the list must not scroll
+  L.addEventListener('contextmenu',e=>{if(d)e.preventDefault()});
+  function end(){
+    if(!d)return;clearTimeout(d.hold);const was=d.on,b=d.b;d=null;if(!was)return;
+    plDragged=true;setTimeout(()=>plDragged=false,400);
+    b.classList.remove('drag');b.style.transform='';L.classList.remove('dragging');
+    const order=songs().map(x=>tracks[+x.dataset.i]);
+    if(order.some((t,i)=>t!==tracks[i])){tracks.splice(0,tracks.length,...order);toast('순서를 바꿨어요')}
+    renderList();   // renumbers and saves the new order
+  }
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+})();
 
 /* ---------- transport ---------- */
 const togglePlay=()=>{if(!T)return openPick();T.el.paused?play():T.el.pause()};
