@@ -380,6 +380,18 @@ html.web .plist.svmode .svd{display:flex;flex-direction:column;gap:6px}
 .svs{display:flex;align-items:center;gap:10px;height:58px;padding:0 4px 0 10px;background:#18202a;color:#e8e2d2}
 .svs .n{width:22px;height:22px;background:#38383b;font:800 12px/22px system-ui;text-align:center;flex:none}
 .svs .t b{font-family:'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.svbox.open{max-height:64%;overflow:auto}
+.svr.on{background:#1f2834}.svr.on .gt{transform:rotate(90deg);color:#f2b134}.svr .gt{transition:transform .15s}
+.svbody{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px 14px;border-left:2px solid #f2b134;margin-left:8px}
+.svbody .svplay{height:34px;margin:0 0 2px;font-size:12.5px}
+.svbody .svs{height:44px;background:#141a22}
+.svbody .svs .t b{font-size:12px}
+.svbody .svadd{height:38px;font-size:12.5px;margin-top:0;border-width:1.5px}
+.svbh{display:flex;align-items:center;gap:8px;padding:8px 2px}
+.svbh button{width:28px;height:28px;display:grid;place-items:center;color:#e8e2d2;flex:none}
+.svbh button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.svbh .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3;text-align:left}.svbh .t b{font-size:13px;font-weight:700;color:#e8e2d2}.svbh .t span{font-size:11.5px;color:#9aa2ae}
+.svbox.open .svbh+.svbody{border-left:0;margin-left:0;padding-left:0}
 .svadd{height:52px;border:2px dashed #3a4656;color:#f2b134;font-weight:700;font-size:13.5px;text-align:left;padding:0 14px;margin-top:2px}
 .svdlg{position:fixed;inset:0;z-index:60;background:#000a;display:none;place-items:center}.svdlg.on{display:grid}
 .svdlg .in{width:min(440px,92vw);background:#141a22;border-top:4px solid #f2b134;padding:20px 22px;display:flex;flex-direction:column;gap:12px;color:#e8e2d2;box-shadow:0 20px 60px #000}
@@ -702,10 +714,13 @@ const svDate=at=>{const d=new Date(at),n=new Date();return d.toDateString()===n.
 const svSong=it=>{if(it.title)return{t:it.title,a:it.sub||''};const b=(it.name||'곡').replace(/\.[^.]+$/,''),i=b.indexOf(' - ');return i>0?{t:b.slice(i+3),a:b.slice(0,i)}:{t:b,a:''}};
 const SVICON='<span class="svic" aria-hidden="true"><i></i><i></i><b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" opacity=".6"/></svg></b></span>';
 function svHead(){return '<div class="plh"><b>재생목록</b><span class="sp"></span><button class="svbtn" id="svNew" aria-label="재생목록 비우기" title="재생목록 비우기"><svg viewBox="0 0 24 24"><g transform="rotate(-25 14 11)"><path d="M14 1V9"/><path d="M11 9h6v2.2h-6z"/><path d="M11.3 11.2L8 19.5M12.6 11.2l-2 9M14 11.2v9M15.4 11.2l2 9M16.7 11.2l3.3 8.3"/></g><path d="M2 21.5h5M3.5 18.5h3" opacity=".6"/></svg></button><button class="svbtn" id="svSave" aria-label="지금 목록 저장" title="지금 목록 저장"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 11.5h13M3 17h8"/><path d="M18 14v7M14.5 17.5h7"/></svg></button></div>'}
-function svBox(){const l=SV.list();
-  return `<div class="svbox${svShut?' shut':''}"><button class="svh" id="svToggle" aria-expanded="${!svShut}"><b>저장한 재생목록</b><span class="r"><span>${l.length}개</span><i>▾</i></span></button>`+
-    (l.length?l.map(x=>`<div class="svr" data-svo="${esc(x.id)}" role="button" tabindex="0">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`).join('')
+function svBox(){const l=SV.list(),o=svOpen&&SV.find(svOpen);
+  return `<div class="svbox${svShut?' shut':''}${o?' open':''}"><button class="svh" id="svToggle" aria-expanded="${!svShut}"><b>저장한 재생목록</b><span class="r"><span>${l.length}개</span><i>▾</i></span></button>`+
+    (l.length?l.map(x=>`<div class="svr${o&&o.id===x.id?' on':''}" data-svo="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${!!(o&&o.id===x.id)}">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`+(o&&o.id===x.id?svBody(x):'')).join('')
       :'<div class="svempty">위의 아이콘으로 지금 목록을 저장해 보세요</div>')+'</div>'}
+function svBody(x){return `<div class="svbody"><button class="svplay" id="svPlay"${x.items.length?'':' disabled'}>▶ 이 목록 재생</button>`+
+   x.items.map((it,i)=>{const g=svSong(it);return `<div class="svs"><span class="n">${i+1}</span><span class="t"><b>${esc(g.t)}</b>${g.a?`<span>${esc(g.a)}</span>`:''}</span><button class="xx" data-svx="${i}" aria-label="이 목록에서 빼기">×</button></div>`}).join('')+
+   `<button class="svadd" id="svAdd">+ 곡 추가</button></div>`}
 function svDetail(){const x=SV.find(svOpen);if(!x){svOpen=null;return null}
   return `<div class="svd"><div class="svdh"><button id="svBack" aria-label="재생목록으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(x.name)}</b></div><div class="svsub">${x.items.length}곡 · ${svDate(x.at)}</div>
    <button class="svplay" id="svPlay"${x.items.length?'':' disabled'}>▶ 이 목록 재생</button>`+
@@ -749,7 +764,7 @@ function svClick(e){
   if(q('#svNew')){svNewList();return true}
   if(q('#svToggle')){svShut=!svShut;store('svShut',svShut);renderList();return true}
   const d=q('[data-svd]');if(d){const x=SV.find(d.dataset.svd);if(x)svAsk(`‘${x.name}’을 지울까요?`,'곡 파일은 그대로 남아요',{ok:'지우기',onOk:()=>{SV.del(x.id);renderList();toast('재생목록을 지웠어요')}});return true}
-  const o=q('[data-svo]');if(o){svOpen=o.dataset.svo;renderList();return true}
+  const o=q('[data-svo]');if(o){svOpen=svOpen===o.dataset.svo?null:o.dataset.svo;renderList();if(svOpen)setTimeout(()=>{const b=document.querySelector('.svbox .svbody');b&&b.scrollIntoView({block:'nearest'})},0);return true}
   if(q('#svBack')){svOpen=null;renderList();return true}
   if(q('#svPlay')){svPlay();return true}
   if(q('#svAdd')){svFile.click();return true}
@@ -757,7 +772,6 @@ function svClick(e){
   return false}
 function renderList(){
   plSave();
-  if(svOpen){const h=svDetail();if(h!=null){$('plist').innerHTML=h;$('plist').classList.add('svmode');return}}
   $('plist').classList.remove('svmode');
   $('plist').innerHTML=tracks.map((t,i)=>{
     const lp=t.a!=null||t.b!=null?`<span class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</span>`:`<span>${fmt(t.dur)}</span>`;
