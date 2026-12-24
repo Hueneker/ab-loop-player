@@ -363,6 +363,8 @@ html.web .svbox{margin-top:auto;flex:none;display:flex;flex-direction:column;gap
 .svr .t span,.svs .t span{font-size:11.5px;color:#9aa2ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .svr .gt{color:#6b7383;font-size:18px}
 .svr .xx,.svs .xx{width:28px;height:36px;color:#6b7383;font-size:16px;flex:none}
+.svr .xx.ed{display:grid;place-items:center;width:26px}.svr .xx.ed svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.svr.drag{position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.55);opacity:.96;cursor:grabbing}
 @media (hover:hover){.svr .xx,.svs .xx{visibility:hidden}.svr:hover .xx,.svs:hover .xx{visibility:visible}.svr .xx:hover,.svs .xx:hover{color:#fff}}
 .svempty{font-size:12px;color:#8d96a3;padding:4px 6px 8px}
 .svic{position:relative;width:40px;height:38px;flex:none}
@@ -716,7 +718,7 @@ const SVICON='<span class="svic" aria-hidden="true"><i></i><i></i><b><svg viewBo
 function svHead(){return '<div class="plh"><b>재생목록</b><span class="sp"></span><button class="svbtn" id="svNew" aria-label="재생목록 비우기" title="재생목록 비우기"><svg viewBox="0 0 24 24"><g transform="rotate(-25 14 11)"><path d="M14 1V9"/><path d="M11 9h6v2.2h-6z"/><path d="M11.3 11.2L8 19.5M12.6 11.2l-2 9M14 11.2v9M15.4 11.2l2 9M16.7 11.2l3.3 8.3"/></g><path d="M2 21.5h5M3.5 18.5h3" opacity=".6"/></svg></button><button class="svbtn" id="svSave" aria-label="지금 목록 저장" title="지금 목록 저장"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 11.5h13M3 17h8"/><path d="M18 14v7M14.5 17.5h7"/></svg></button></div>'}
 function svBox(){const l=SV.list(),o=svOpen&&SV.find(svOpen);
   return `<div class="svbox${svShut?' shut':''}${o?' open':''}"><button class="svh" id="svToggle" aria-expanded="${!svShut}"><b>저장한 재생목록</b><span class="r"><span>${l.length}개</span><i>▾</i></span></button>`+
-    (l.length?l.map(x=>`<div class="svr${o&&o.id===x.id?' on':''}" data-svo="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${!!(o&&o.id===x.id)}">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`+(o&&o.id===x.id?svBody(x):'')).join('')
+    (l.length?l.map(x=>`<div class="svr${o&&o.id===x.id?' on':''}" data-svo="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${!!(o&&o.id===x.id)}">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx ed" data-svn="${esc(x.id)}" aria-label="${esc(x.name)} 이름 바꾸기" title="이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`+(o&&o.id===x.id?svBody(x):'')).join('')
       :'<div class="svempty">위의 아이콘으로 지금 목록을 저장해 보세요</div>')+'</div>'}
 function svBody(x){return `<div class="svbody"><button class="svplay" id="svPlay"${x.items.length?'':' disabled'}>▶ 이 목록 재생</button>`+
    x.items.map((it,i)=>{const g=svSong(it);return `<div class="svs"><span class="n">${i+1}</span><span class="t"><b>${esc(g.t)}</b>${g.a?`<span>${esc(g.a)}</span>`:''}</span><button class="xx" data-svx="${i}" aria-label="이 목록에서 빼기">×</button></div>`}).join('')+
@@ -764,6 +766,7 @@ function svClick(e){
   if(q('#svNew')){svNewList();return true}
   if(q('#svToggle')){svShut=!svShut;store('svShut',svShut);renderList();return true}
   const d=q('[data-svd]');if(d){const x=SV.find(d.dataset.svd);if(x)svAsk(`‘${x.name}’을 지울까요?`,'곡 파일은 그대로 남아요',{ok:'지우기',onOk:()=>{SV.del(x.id);renderList();toast('재생목록을 지웠어요')}});return true}
+  const rn=q('[data-svn]');if(rn){const x=SV.find(rn.dataset.svn);if(x)svAsk('재생목록 이름 바꾸기',`${x.items.length}곡 · ${svDate(x.at)}`,{value:x.name,ok:'바꾸기',onOk:v=>{if(v!==x.name){const old=x.name;x.name=v;SV.put(x);renderList();toast(`‘${old}’ → ‘${v}’`)}}});return true}
   const o=q('[data-svo]');if(o){svOpen=svOpen===o.dataset.svo?null:o.dataset.svo;renderList();if(svOpen)setTimeout(()=>{const b=document.querySelector('.svbox .svbody');b&&b.scrollIntoView({block:'nearest'})},0);return true}
   if(q('#svBack')){svOpen=null;renderList();return true}
   if(q('#svPlay')){svPlay();return true}
@@ -790,6 +793,28 @@ $('plist').onclick=e=>{
   const i=Number(b.dataset.i);if(tracks[i]!==T){vib();select(i)}
 };
 
+
+/* ---------- saved playlists: drag a row to change their order (mouse: press and drag · touch: hold, then drag) ---------- */
+(()=>{const L=$('plist');let d=null;
+  const rows=()=>[...L.querySelectorAll('.svr')];
+  L.addEventListener('pointerdown',e=>{const b=e.target.closest('.svr');if(!b||e.target.closest('button')||e.button>0||SV.list().length<2)return;
+    d={id:b.dataset.svo,b,x:e.clientX,y:e.clientY,p:e.clientY,on:false,touch:e.pointerType!=='mouse'};
+    if(d.touch)d.hold=setTimeout(()=>{if(d&&!d.on)lift()},380)});
+  function lift(){d.on=true;vib();
+    if(svOpen){svOpen=null;renderList();d.b=L.querySelector(`.svr[data-svo="${CSS.escape(d.id)}"]`);if(!d.b){d=null;return}}
+    d.b.classList.add('drag');L.classList.add('dragging');const r=d.b.getBoundingClientRect();d.grab=d.p-r.top}
+  function place(){const b=d.b;let before=null;
+    for(const x of rows()){if(x===b)continue;const r=x.getBoundingClientRect();if(d.p<r.top+r.height/2){before=x;break}}
+    if(before){if(b.nextElementSibling!==before)b.parentNode.insertBefore(b,before)}else{const last=rows().filter(x=>x!==b).pop();if(last&&last.nextElementSibling!==b)last.after(b)}
+    b.style.transform='';const r=b.getBoundingClientRect();b.style.transform=`translateY(${d.p-d.grab-r.top}px)`}
+  addEventListener('pointermove',e=>{if(!d)return;d.p=e.clientY;
+    if(!d.on){const far=Math.hypot(e.clientX-d.x,e.clientY-d.y)>8;if(d.touch){if(far){clearTimeout(d.hold);d=null}return}if(!far)return;lift();if(!d)return}
+    e.preventDefault();place()},{passive:false});
+  const end=()=>{if(!d)return;clearTimeout(d.hold);
+    if(d.on){const ids=rows().map(x=>x.dataset.svo),l=SV.list();l.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));SV.save(l);
+      d.b.classList.remove('drag');d.b.style.transform='';L.classList.remove('dragging');plDragged=true;setTimeout(()=>plDragged=false,400);renderList()}
+    d=null};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end)})();
 /* ---------- playlist: drag a song to change the order
    mouse: press and drag · touch: hold a moment, then drag (a quick swipe still scrolls the list) ---------- */
 (()=>{
