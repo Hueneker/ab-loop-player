@@ -217,9 +217,9 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
 <aside class="memo-p" id="memoP" aria-label="메모">
   <div class="mh"><b>메모</b><button id="memoX" aria-label="메모 닫기">×</button></div>
   <div class="song" id="memoSong"></div>
-  <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><span>Enter 저장 · Shift+Enter 줄바꿈</span><button id="memoSave">저장</button></div></div>
+  <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><div class="rhed" id="rhEd" hidden><div class="rhv" id="rhView"></div><div class="feel" id="rhFeel" role="group" aria-label="박 나누기"><button data-n="3">셋잇단</button><button data-n="4">16분</button><button data-n="2">8분</button><span class="fx"><button id="rhRep" title="고른 박을 뒤로 복사">⧉ 뒤로 복사</button><button id="rhClr" title="마디 비우기">지우기</button></span></div><div class="beats" id="rhBeats"></div><div class="rhpre" id="rhPre"></div></div><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><button class="rtog" id="rhTog" aria-pressed="false">♩ 리듬</button><span id="memoHint">Enter 저장</span><button id="memoSave">저장</button></div></div>
   <div class="list" id="memoList"></div>
-  <div class="ft">시간을 누르면 그 위치로 이동해요 · 글을 누르면 바로 고칠 수 있어요 · 메모는 곡마다 따로 저장돼요</div>
+  <div class="ft">시간을 누르면 그 위치로 이동해요 · 시간을 꾹 누르고 좌우로 끌면 살짝 옮겨요 · 글이나 리듬을 누르면 고칠 수 있어요 · Shift+Enter 줄바꿈 · 메모는 곡마다 따로 저장돼요</div>
 </aside>
 </div>
 
@@ -257,7 +257,7 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .mh b{font-weight:800;font-size:15px;color:#cfcfd3}
 .memo-p .mh button{width:36px;height:36px;color:#8d96a3;font-size:22px}
 .memo-p .song{font:600 13px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f2b134;margin-top:-10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.memo-p .in{background:#141a22;border:1.5px solid #f2b134;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.memo-p .in{flex:none;background:#141a22;border:1.5px solid #f2b134;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .memo-p .ts{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 'Oswald',sans-serif;letter-spacing:.06em;padding:5px 8px;flex:none}
 .memo-p .in .ts{align-self:flex-start;background:#f2b134;color:#111}
 .memo-p .in textarea{background:transparent;border:0;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;height:64px;padding:0}
@@ -267,12 +267,41 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .it{display:grid;grid-template-columns:auto 1fr 28px;gap:10px;align-items:start;background:#18202a;padding:10px 6px 10px 10px}
 .memo-p .it .ts{background:#26303d;color:#f2b134;cursor:pointer}
 .memo-p .it .ts:hover{background:#33404f}
+.memo-p .it .ts{touch-action:pan-y}.memo-p .it .ts.drag{background:#f2b134;color:#111;cursor:ew-resize;box-shadow:0 0 0 3px #f2b13444}
+.memo-p .it.editing{outline:1.5px dashed #f2b134;outline-offset:-1.5px}
 .memo-p .it.now{outline:1.5px solid #f2b134;outline-offset:-1.5px}
 .memo-p .it p{cursor:text;border-radius:2px}.memo-p .it p:hover{background:#ffffff0a}
 .memo-p .it textarea.ed{grid-column:2;background:#0b0f14;border:1.5px solid #f2b134;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;padding:4px 6px;min-height:46px;width:100%;box-sizing:border-box}
 .memo-p .it p{margin:0;font-size:14px;line-height:1.55;color:#e8e2d2;white-space:pre-wrap;overflow-wrap:anywhere}
 .memo-p .it .x{color:#6b7383;font-size:17px;line-height:24px}
 @media (hover:hover){.memo-p .it .x{visibility:hidden}.memo-p .it:hover .x{visibility:visible}.memo-p .it .x:hover{color:#fff}}
+
+.memo-p .in .row .rtog{background:transparent;border:1.5px solid #3a4656;color:#f2b134;padding:5px 9px;font-size:12px;font-weight:700;flex:none}
+.memo-p .in .row .rtog[aria-pressed="true"]{background:#f2b134;color:#111;border-color:#f2b134}
+.memo-p .in .row #memoHint{flex:1;text-align:right}
+.rhed{display:grid;gap:8px;flex:none}.rhed>*,.memo-p .in>*{flex:none}.rhed[hidden]{display:none}
+.rhv{background:#0b0f14;border:1px solid #232b36;padding:4px 8px}
+.rhv svg,.memo-p .it .rs svg{display:block;width:100%;height:auto}
+.rhed .feel{display:flex;gap:4px;align-items:center}
+.rhed .feel button{border:1.5px solid #2f3946;padding:5px 9px;font-size:11.5px;font-weight:700;color:#cfcfd3}
+.rhed .feel button.on{border-color:#f2b134;color:#111;background:#f2b134}
+.rhed .feel .fx{margin-left:auto;display:flex;gap:4px}.rhed .feel .fx button{font-weight:500;color:#9aa2ae;padding:5px 7px}
+.rhed .beats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.rhed .bt{padding:3px;border:1.5px solid transparent;cursor:pointer}
+.rhed .bt.sel{border-color:#f2b134}
+.rhed .cl{display:grid;gap:2px}.rhed .cl.n2{grid-template-columns:repeat(2,1fr)}.rhed .cl.n3{grid-template-columns:repeat(3,1fr)}.rhed .cl.n4{grid-template-columns:repeat(4,1fr)}
+.rhed .cl button{height:36px;background:#26303d;color:#7b8594;font:600 11px 'Oswald',sans-serif;padding:0;min-width:0}
+.rhed .cl button:first-child{background:#303c4b;color:#cfd5dd}
+.rhed .cl button.on{background:#f2b134;color:#111}
+.rhed .rhpre{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:44px;gap:5px}
+.rhed .rhpre button{height:44px;border:1.5px solid #2f3946;color:#e8e2d2;display:grid;place-items:center;padding:0}
+.rhed .rhpre button:hover{border-color:#5a6a80}.rhed .rhpre button.on{border-color:#f2b134;color:#f2b134}
+.rhed .rhpre svg{width:46px;height:35px}
+.memo-p .it .rs{grid-column:1/4;margin-top:2px;background:#0b0f14;border:1px solid #232b36;padding:2px 8px 4px;cursor:pointer}
+.memo-p .it .rs:hover{border-color:#3a4656}
+.memo-p .it .rs .tag span{float:right;color:#8d96a3;font-weight:500;opacity:.7}.memo-p .it .rs:hover .tag span{opacity:1;color:#f2b134}
+.memo-p .it .rs .tag{font-size:10.5px;color:#f2b134;font-weight:700;padding-top:3px}
+.memo-p .it.rhonly p:empty{display:none}
 .memo-p .empty{color:#8d96a3;font-size:13px;line-height:1.7;text-align:center;padding:24px 0}
 .memo-p .ft{font-size:11.5px;color:#8d96a3;line-height:1.5}
 .tool.memo-on{color:#f2b134!important}
@@ -368,9 +397,9 @@ html.web .plist.svmode .svd{display:flex;flex-direction:column;gap:6px}
 .tool.dis{opacity:.4}
 html.th-lp #shAdd .src,html.th-lp #shAdd input,html.th-lp #shAdd .go{border-radius:0}
 </style>
-<div class="sheet" id="shSlp" role="dialog" aria-label="수면 타이머">
+<div class="sheet" id="shSlp" role="dialog" aria-label="연습 타이머">
   <div class="grab"></div>
-  <div class="sh"><h3>수면 타이머</h3><button class="x" data-close>×</button></div>
+  <div class="sh"><h3>연습 타이머</h3><button class="x" data-close>×</button></div>
   <div class="row"><button class="rd" id="slpDown" aria-label="1분 줄이기">−</button><div class="big" id="slpVal">30분</div><button class="rd" id="slpUp" aria-label="1분 늘리기">+</button></div>
   <input type="range" id="slpRange" min="1" max="180" step="1" value="30" aria-label="타이머 시간(분)">
   <div class="chips" id="slpPre"></div>
@@ -777,34 +806,136 @@ function memoUI(){
   if(T&&T.dur)L.forEach(m=>{const k=document.createElement('span');k.className='mmk';k.style.left=Math.min(100,m.t/T.dur*100)+'%';tr.appendChild(k)});
   if(!memoOpen())return;
   $('memoSong').textContent=T?T.title:'곡을 열면 메모를 남길 수 있어요';
-  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p data-ed="${i}" title="눌러서 고치기">${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button></div>`).join('')
+  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it${m.rh&&!m.x?' rhonly':''}${typeof rhEdit!=='undefined'&&rhEdit===i?' editing':''}" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p data-ed="${i}" title="눌러서 고치기">${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button>${m.rh?`<div class="rs" data-rhe="${i}" title="눌러서 리듬 고치기"><div class="tag">♩ 리듬<span>✎ 고치기</span></div>${RH.svg(m.rh)}</div>`:''}</div>`).join('')
     :'<div class="empty">'+(T?'아직 메모가 없어요<br>원하는 곳에서 멈추거나 재생하면서 적어 보세요':'')+'</div>';
   memoTick(true);
 }
 let memoLast=-2;
-function memoTick(force){if(!memoOpen()||!T)return;const now=T.el.currentTime||0;$('memoTs').textContent='⏱ '+fmt(now);
+function memoTick(force){if(!memoOpen()||!T)return;const now=T.el.currentTime||0;const em=typeof rhEdit!=='undefined'&&rhEdit>=0&&memoOf(T)[rhEdit];$('memoTs').textContent=em?'✎ '+fmt(em.t)+' 고치는 중':'⏱ '+fmt(now);
   const L=memoOf(T);let cur=-1;L.forEach((m,i)=>{if(m.t<=now+0.05)cur=i});
   if(cur!==memoLast||force){memoLast=cur;$('memoList').querySelectorAll('.it').forEach(e=>e.classList.toggle('now',+e.dataset.i===cur))}}
 setInterval(memoTick,400);
 function memoToggle(on){on=on??!memoOpen();$('app').classList.toggle('memo',on);$('memoBtn').classList.toggle('memo-on',on);$('memoBtn').setAttribute('aria-expanded',on);
   store('memoOpen',on);memoUI();if(on)setTimeout(()=>$('memoIn').focus(),50)}
 $('memoBtn').onclick=()=>memoToggle();$('memoX').onclick=()=>memoToggle(false);
-function memoAdd(){const x=$('memoIn').value.trim();if(!x)return;if(!T){toast('먼저 곡을 열어 주세요');return}
-  const t=Math.round((T.el.currentTime||0)*100)/100,L=memoOf(T);L.push({t,x});L.sort((a,b)=>a.t-b.t);memoSaveAll();
-  $('memoIn').value='';memoUI();toast('메모 '+fmt(t))}
+
+/* ---------- rhythm in a memo: one 4/4 bar built from note values. 12 ticks a beat: 16th=3, triplet 8th=4, 8th=6, dotted 8th=9, quarter=12 ---------- */
+const RH=(()=>{
+  const W=300,PAD=14,Y=40,BAR=48,X=t=>PAD+t*(W-PAD*2)/BAR;
+  const head=(x,c,open)=>`<ellipse cx="${x}" cy="${Y}" rx="5.4" ry="3.8" transform="rotate(-22 ${x} ${Y})" ${open?`fill="none" stroke="${c}" stroke-width="1.6"`:`fill="${c}"`}/>`;
+  const stem=(x,c)=>`<line x1="${x+4.7}" y1="${Y-1}" x2="${x+4.7}" y2="${Y-28}" stroke="${c}" stroke-width="1.5"/>`;
+  const flag=(x,y,c)=>`<path d="M${x} ${y} c1 5 8 6 7 13 c-1-4-4-6-7-7z" fill="${c}"/>`;
+  const dot=(x,c,y=Y-1)=>`<circle cx="${x}" cy="${y}" r="1.7" fill="${c}"/>`;
+  function rest(x,d,c){
+    if(d>=12){let s=`<path transform="translate(${x} ${Y}) scale(1.4) translate(${-x} ${-Y-1})" d="M${x-2} ${Y-12} l5 6 l-4 5 l5 6 c-4-2-7 0-4 4 c-6-3-4-8 1-6 l-6-6 l4-5z" fill="${c}"/>`;if(d===18)s+=dot(x+9,c,Y-4);return s}
+    let s=`<circle cx="${x}" cy="${Y-6}" r="2.3" fill="${c}"/><path d="M${x} ${Y-5} q4 1 6 -2 l-5 12" stroke="${c}" stroke-width="1.6" fill="none"/>`;
+    if(d===3||d===4)s+=`<circle cx="${x-1}" cy="${Y}" r="2.3" fill="${c}"/><path d="M${x-1} ${Y+1} q4 1 5 -2" stroke="${c}" stroke-width="1.6" fill="none"/>`;
+    if(d===9)s+=dot(x+9,c,Y-6);return s}
+  function svg(ev,{col='#efe8d6',cursor=false,sel=-1}={}){
+    let s=`<line x1="0" y1="${Y}" x2="${W}" y2="${Y}" stroke="#6b7383"/><line x1="0.7" y1="${Y-12}" x2="0.7" y2="${Y+12}" stroke="#6b7383" stroke-width="1.4"/><line x1="${W-.7}" y1="${Y-12}" x2="${W-.7}" y2="${Y+12}" stroke="#6b7383" stroke-width="1.4"/>`;
+    if(sel>=0)s=`<rect x="${X(sel*12)-1}" y="2" width="${X(12)-X(0)}" height="56" fill="#f2b13418"/>`+s;
+    let t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o});
+    for(const e of at){const x=X(e.t)+3;
+      if(e.r){s+=rest(e.d>=12?X(e.t+e.d/2):x,e.d,col);continue}
+      s+=head(x,col,e.d>=24);if(e.d<48)s+=stem(x,col);
+      if(e.d===9||e.d===18||e.d===36)s+=dot(x+10,col)}
+    for(let b=0;b<4;b++){   // beams inside each beat
+      const n=at.filter(e=>!e.r&&[3,4,6,8,9].includes(e.d)&&e.t>=b*12&&e.t+e.d<=b*12+12),sx=e=>X(e.t)+3+4.7;
+      if(n.length>=2){s+=`<rect x="${sx(n[0])-.75}" y="${Y-29.5}" width="${sx(n[n.length-1])-sx(n[0])+1.5}" height="4" fill="${col}"/>`;
+        n.forEach((e,k)=>{if(e.d!==3)return;const nb=n[k+1],pb=n[k-1];
+          if(nb&&nb.d===3)s+=`<rect x="${sx(e)-.75}" y="${Y-23}" width="${sx(nb)-sx(e)+1.5}" height="3.6" fill="${col}"/>`;
+          else if(!(pb&&pb.d===3))s+=`<rect x="${nb?sx(e):sx(e)-7}" y="${Y-23}" width="7" height="3.6" fill="${col}"/>`})}
+      else if(n.length===1&&n[0].d!==8){const x=sx(n[0]);s+=flag(x,Y-28,col);if(n[0].d===3)s+=flag(x,Y-22,col)}
+      const inb=at.filter(e=>e.t>=b*12&&e.t<b*12+12),tr=inb.some(e=>e.d===4||e.d===8);
+      if(tr&&inb.some(e=>!e.r)){const a=X(b*12)+3,z=X(b*12+8)+8,m=(a+z)/2+2,beamed=!inb.some(e=>e.r);
+        s+=`<text x="${m}" y="${Y-33}" font-size="10" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text>`;
+        if(!beamed)s+=`<path d="M${a} ${Y-33}v-4H${m-6}M${m+6} ${Y-37}H${z}v4" stroke="${col}" stroke-width="1" fill="none"/>`}}
+    if(cursor&&t<BAR)s+=`<rect x="${X(t)+1}" y="${Y-20}" width="2" height="32" fill="#f2b134"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></rect>`;
+    return `<svg viewBox="0 0 ${W} 60" role="img" aria-label="리듬 1마디">${s}</svg>`}
+  function beatSvg(ev,col='currentColor'){const w=46,P=8,x=t=>P+t*(w-P*2)/12;let s='',t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o}),y=26;
+    s+=`<line x1="2" y1="${y}" x2="${w-2}" y2="${y}" stroke="#4a5566"/>`;
+    for(const e of at){const X0=x(e.t);
+      if(e.r){s+=e.d>=12?`<path transform="translate(${x(e.t+e.d/2)} ${y}) scale(1.35) translate(${-x(e.t+e.d/2)-1} ${-y})" d="M${x(e.t+e.d/2)} ${y-11} l4 5 l-3 4 l4 5 c-3-2-6 0-3 3 c-5-2-3-7 1-5 l-5-5 l3-4z" fill="${col}"/>`:`<circle cx="${X0+1}" cy="${y-6}" r="2" fill="${col}"/><path d="M${X0+1} ${y-5} q3 1 5 -2 l-4 10" stroke="${col}" stroke-width="1.4" fill="none"/>`+(e.d===3||e.d===4?`<circle cx="${X0}" cy="${y}" r="2" fill="${col}"/><path d="M${X0} ${y+1} q3 1 4 -2" stroke="${col}" stroke-width="1.4" fill="none"/>`:'');continue}
+      s+=`<ellipse cx="${X0}" cy="${y}" rx="4.4" ry="3.1" transform="rotate(-22 ${X0} ${y})" fill="${col}"/><line x1="${X0+3.8}" y1="${y-1}" x2="${X0+3.8}" y2="${y-21}" stroke="${col}" stroke-width="1.3"/>`;
+      if(e.d===9)s+=`<circle cx="${X0+8}" cy="${y-1}" r="1.4" fill="${col}"/>`}
+    const n=at.filter(e=>!e.r&&[3,4,6,8,9].includes(e.d)),sx=e=>x(e.t)+3.8;
+    if(n.length>=2){s+=`<rect x="${sx(n[0])-.6}" y="${y-22}" width="${sx(n[n.length-1])-sx(n[0])+1.2}" height="3.2" fill="${col}"/>`;
+      n.forEach((e,k)=>{if(e.d!==3)return;const nb=n[k+1],pb=n[k-1];if(nb&&nb.d===3)s+=`<rect x="${sx(e)-.6}" y="${y-17}" width="${sx(nb)-sx(e)+1.2}" height="2.8" fill="${col}"/>`;else if(!(pb&&pb.d===3))s+=`<rect x="${nb?sx(e):sx(e)-6}" y="${y-17}" width="6" height="2.8" fill="${col}"/>`})}
+    else if(n.length===1&&n[0].d!==8){const X1=sx(n[0]);s+=`<path d="M${X1} ${y-21} c1 4 7 5 6 11 c-1-3-3-5-6-6z" fill="${col}"/>`;if(n[0].d===3)s+=`<path d="M${X1} ${y-16} c1 4 7 5 6 11 c-1-3-3-5-6-6z" fill="${col}"/>`}
+    if(at.some(e=>e.d===4||e.d===8)&&at.some(e=>!e.r))s+=`<text x="${w/2+2}" y="5" font-size="7.5" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text>`;
+    return `<svg viewBox="0 -3 ${w} 35">${s}</svg>`}
+  const used=ev=>ev.reduce((a,e)=>a+e.d,0);
+  return{svg,beatSvg,used,BAR}})();
+/* editor: one bar = 4 beats; each beat is split in 3 (triplet), 4 (16ths) or 2 (8ths) cells; tap a cell to sound it, or pick a ready-made beat below */
+const RH_PRE={3:['x..','x.x','xxx','..x','xx.','.xx','x.x|','...'],4:['x...','x.x.','xxxx','x..x','x.xx','xx.x','..x.','....'],2:['x.','xx','.x','..']};
+let rhB=[],rhSel=0,rhOn=false,rhEdit=-1,rhEv=[];   // rhEdit: index of the saved memo being changed, -1 = new memo
+let rhFeel=recall('rhFeel',3);
+const rhBeat=(n,str)=>({n,c:str?[...str].map(ch=>ch==='x'):Array(n).fill(false)});
+const rhStr=b=>b.c.map(x=>x?'x':'.').join('');
+function rhToEv(B){const ev=[];B.forEach(b=>{const u=12/b.n,c=b.c;let i=0;
+  if(!c[0]){let j=1;while(j<b.n&&!c[j])j++;ev.push({d:j*u,r:1});i=j}
+  while(i<b.n){let j=i+1;while(j<b.n&&!c[j])j++;ev.push({d:(j-i)*u});i=j}});
+  return ev}
+function rhFromEv(ev){const B=[];let t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o});
+  for(let b=0;b<4;b++){const inb=at.filter(e=>e.t>=b*12&&e.t<b*12+12);
+    const n=inb.some(e=>e.d===4||e.d===8)?3:inb.some(e=>e.d===3||e.d===9)?4:inb.some(e=>e.d===6)?(rhFeel===3?2:rhFeel):rhFeel;
+    const x=rhBeat(n);inb.forEach(e=>{if(!e.r){const k=Math.round((e.t-b*12)/(12/n));if(k<n)x.c[k]=true}});B.push(x)}
+  return B}
+const RH_SYL={2:['','&'],3:['','·','&'],4:['','e','&','a']};
+function rhDraw(){rhEv=rhToEv(rhB);const cur=rhB[rhSel];
+  $('rhView').innerHTML=RH.svg(rhEv,{sel:rhSel});
+  $('rhFeel').querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===cur.n));
+  $('rhBeats').innerHTML=rhB.map((b,i)=>`<div class="bt${i===rhSel?' sel':''}" data-b="${i}"><div class="cl n${b.n}">${b.c.map((on,k)=>`<button class="${on?'on':''}" data-c="${k}" aria-pressed="${on}" aria-label="${i+1}박 ${k+1}번째 칸">${k?RH_SYL[b.n][k]:i+1}</button>`).join('')}</div></div>`).join('');
+  $('rhPre').innerHTML=RH_PRE[cur.n].filter(p=>!p.includes('|')).map(p=>`<button data-p="${p}" class="${rhStr(cur)===p?'on':''}" title="${rhSel+1}박에 넣기">${RH.beatSvg(rhToEv([rhBeat(cur.n,p)]))}</button>`).join('')}
+function rhOpen(on,ev=[],edit=-1){rhOn=on;rhEdit=on?edit:-1;rhSel=0;
+  rhB=ev.length?rhFromEv(ev):[0,1,2,3].map(()=>rhBeat(rhFeel));
+  $('rhEd').hidden=!on;$('rhTog').setAttribute('aria-pressed',on);$('memoSave').textContent=rhEdit>=0?'고치기':'저장';
+  $('memoIn').placeholder=on?'리듬에 붙일 메모 (적지 않아도 돼요)':'지금 위치에 메모 남기기…';
+  if(on)rhDraw();memoUI()}
+$('rhTog').onclick=()=>{if(rhOn&&rhEdit>=0)$('memoIn').value='';rhOpen(!rhOn)};
+$('rhBeats').onclick=e=>{const bt=e.target.closest('[data-b]');if(!bt)return;rhSel=+bt.dataset.b;
+  const c=e.target.closest('[data-c]');if(c){const x=rhB[rhSel].c;x[+c.dataset.c]=!x[+c.dataset.c]}rhDraw()};
+$('rhPre').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;rhB[rhSel]=rhBeat(rhB[rhSel].n,b.dataset.p);if(rhSel<3)rhSel++;rhDraw()};
+$('rhFeel').onclick=e=>{const b=e.target.closest('[data-n]');
+  if(b){const n=+b.dataset.n,o=rhB[rhSel],x=rhBeat(n);o.c.forEach((on,k)=>{if(on){const j=Math.round(k*n/o.n);if(j<n)x.c[j]=true}});
+    rhB[rhSel]=x;rhB.forEach((y,i)=>{if(!y.c.some(Boolean))rhB[i]=rhBeat(n)});rhFeel=n;store('rhFeel',n);rhDraw();return}
+  if(e.target.closest('#rhRep')){for(let i=rhSel+1;i<4;i++)rhB[i]=rhBeat(rhB[rhSel].n,rhStr(rhB[rhSel]));rhDraw();return}
+  if(e.target.closest('#rhClr')){rhB=[0,1,2,3].map(()=>rhBeat(rhFeel));rhSel=0;rhDraw()}};
+function memoAdd(){const x=$('memoIn').value.trim(),rh=rhOn&&rhEv.some(e=>!e.r)?rhEv.map(e=>({...e})):null;
+  if(!x&&!rh){if(rhOn)toast('음표를 넣거나 메모를 적어 주세요');return}if(!T){toast('먼저 곡을 열어 주세요');return}
+  const L=memoOf(T);
+  if(rhOn&&rhEdit>=0&&L[rhEdit]){const m=L[rhEdit];m.x=x;if(rh)m.rh=rh;else delete m.rh;memoSaveAll();$('memoIn').value='';rhOpen(false);memoUI();toast('메모를 고쳤어요');return}
+  const t=Math.round((T.el.currentTime||0)*100)/100,m={t,x};if(rh)m.rh=rh;L.push(m);L.sort((a,b)=>a.t-b.t);memoSaveAll();
+  $('memoIn').value='';if(rhOn)rhOpen(false);memoUI();toast((rh?'리듬 ':'메모 ')+fmt(t))}
 $('memoSave').onclick=memoAdd;
 $('memoIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();memoAdd()}});
 $('memoList').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){memoOf(T).splice(+d.dataset.del,1);memoSaveAll();memoUI();return}
+  if(tsDragged){tsDragged=false;return}
   const g=e.target.closest('[data-go]');if(g){const m=memoOf(T)[+g.dataset.go];if(m){seek(m.t);memoTick(true)}return}
+  const r=e.target.closest('[data-rhe]');if(r){const i=+r.dataset.rhe,m=memoOf(T)[i];if(m){$('memoIn').value=m.x||'';rhOpen(true,m.rh||[],i);$('memoIn').focus()}return}
   const ed=e.target.closest('[data-ed]');if(ed)memoEdit(ed)});
+/* hold a memo's time ~0.4 s, then drag left/right to nudge it (1 px = 0.05 s); tap still jumps there */
+let tsDragged=false;const fmtT=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).padStart(4,'0');
+$('memoList').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-go]');if(!g||e.button)return;
+  const i=+g.dataset.go,L=memoOf(T),m=L[i];if(!m)return;const x0=e.clientX,t0=m.t;let on=false,t=t0;
+  const tm=setTimeout(()=>{on=true;g.classList.add('drag');g.setPointerCapture(e.pointerId);g.textContent='↔ '+fmtT(t0)},400);
+  const mv=ev=>{if(!on){if(Math.abs(ev.clientX-x0)>6)end(ev,true);return}ev.preventDefault();
+    t=Math.max(0,Math.min(T.dur||1e9,Math.round((t0+(ev.clientX-x0)*0.05)*10)/10));
+    g.textContent='↔ '+fmtT(t);const k=$('track').querySelectorAll('.mmk')[i];if(k&&T.dur)k.style.left=Math.min(100,t/T.dur*100)+'%'};
+  const end=(ev,cancel)=>{clearTimeout(tm);removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    if(!on||cancel)return;tsDragged=true;g.classList.remove('drag');
+    if(t!==t0){m.t=t;L.sort((a,b)=>a.t-b.t);memoSaveAll();toast(`${fmtT(t0)} → ${fmtT(t)}`);seek(t)}
+    memoUI();setTimeout(()=>tsDragged=false,300)};
+  const up=ev=>end(ev,false);
+  addEventListener('pointermove',mv,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 /* tap a memo's text to fix it: Enter saves, Shift+Enter new line, Esc leaves it as it was; emptied = removed */
 function memoEdit(p){const i=+p.dataset.ed,L=memoOf(T),m=L[i];if(!m)return;
   const ta=document.createElement('textarea');ta.className='ed';ta.value=m.x;p.replaceWith(ta);
   const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};fit();ta.addEventListener('input',fit);
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
   let done=false;const fin=save=>{if(done)return;done=true;
-    if(save){const v=ta.value.trim();if(v){if(v!==m.x){m.x=v;toast('메모를 고쳤어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
+    if(save){const v=ta.value.trim();if(v||m.rh){if(v!==m.x){m.x=v;toast('메모를 고쳤어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
     memoUI()};
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
   ta.addEventListener('blur',()=>fin(true))}
@@ -921,7 +1052,7 @@ function showSlp(){
 function setSlp(v){slpMin=Math.min(180,Math.max(1,Math.round(v)));store('sleepMin',slpMin);showSlp()}
 function tickSlp(){
   if(!slpEnd)return;const left=slpEnd-Date.now();
-  if(left<=0){slpEnd=0;tracks.forEach(t=>t.el.pause());if(window.metroStop&&window.metroOn&&window.metroOn())window.metroStop();showSlp();toast('수면 타이머로 재생을 멈췄어요');return}
+  if(left<=0){slpEnd=0;tracks.forEach(t=>t.el.pause());if(window.metroStop&&window.metroOn&&window.metroOn())window.metroStop();showSlp();toast('연습 타이머로 재생을 멈췄어요');return}
   const txt=clockTxt(left);if($('slpLbl').textContent!==txt)$('slpLbl').textContent=txt;
   $('slpInfo').textContent=txt+' 뒤에 멈춰요';
 }
@@ -931,7 +1062,7 @@ $('slpRange').oninput=e=>setSlp(Number(e.target.value));
 $('slpDown').onclick=()=>setSlp(slpMin-1);$('slpUp').onclick=()=>setSlp(slpMin+1);
 $('slpPre').onclick=e=>{const c=e.target.closest('.chip');if(c)setSlp(Number(c.dataset.v))};
 $('slpGo').onclick=()=>{slpEnd=Date.now()+slpMin*60000;showSlp();closeSheet();toast(minTxt(slpMin)+' 뒤에 멈춰요')};
-$('slpOff').onclick=()=>{if(!slpEnd)return;slpEnd=0;showSlp();toast('수면 타이머를 껐어요')};
+$('slpOff').onclick=()=>{if(!slpEnd)return;slpEnd=0;showSlp();toast('연습 타이머를 껐어요')};
 showSlp();
 
 /* ---------- fullscreen, keys, lock screen ---------- */
