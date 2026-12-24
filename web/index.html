@@ -78,7 +78,8 @@ html.th-lp .metro .presets .pre small{display:none}
 .presets .pre .tn{position:absolute;top:4px;left:6px;font:500 10px 'Oswald',sans-serif;color:#8d96a3;font-style:normal}
 html.th-lp .metro .presets .pre.on{background:#f2b134;color:#10151c}
 html.th-lp .metro .presets .pre.on .tn{color:#10151c}
-</style></head>
+</style>
+</head>
 <body>
 <div class="app" id="app">
 
@@ -2944,6 +2945,16 @@ window.appToggle=()=>{
 <!-- PC web layout: only in a browser (not the Android app) and on wide screens. Same buttons and features, different arrangement. -->
 <script>
 (function(){if(!window.AndroidFS)document.documentElement.classList.add('web')})();
+/* toolbar: when it scrolls sideways, fade the edge that has more buttons; a mouse can drag it too */
+(()=>{const B=document.querySelector('.tools');if(!B)return;
+  const edge=()=>{const m=B.scrollWidth-B.clientWidth;B.classList.toggle('ovl',B.scrollLeft>2);B.classList.toggle('ovr',m>2&&B.scrollLeft<m-2)};
+  B.addEventListener('scroll',edge,{passive:true});addEventListener('resize',edge);new ResizeObserver(edge).observe(B);setTimeout(edge,300);
+  let d=null,moved=false;
+  B.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button||B.scrollWidth<=B.clientWidth)return;d={x:e.clientX,s:B.scrollLeft};moved=false});
+  addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(!moved&&Math.abs(dx)<6)return;moved=true;B.classList.add('grab');B.scrollLeft=d.s-dx});
+  addEventListener('pointerup',()=>{if(!d)return;d=null;B.classList.remove('grab')});
+  B.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)})();
+
 /* web only: a tiny service worker adds the isolation headers GitHub Pages can't send, so AI separation can use every CPU core */
 if(!window.AndroidFS&&!window.crossOriginIsolated&&'serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|usercontent/.test(location.host)){
   navigator.serviceWorker.register('sw.js').then(r=>{
@@ -2956,7 +2967,7 @@ if(!window.AndroidFS&&!window.crossOriginIsolated&&'serviceWorker' in navigator&
 </script>
 <style>
 .kbd{display:none}
-@media (min-width:1000px) and (min-height:560px){
+@media (min-width:1000px) and (min-height:560px),(min-width:740px) and (min-height:900px) and (orientation:portrait){
   html.web .app{display:grid;padding:0}
   html.web .ctl{display:contents}
   html.web .kbd{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;color:var(--mute);font-size:12.5px}
@@ -2977,6 +2988,15 @@ if(!window.AndroidFS&&!window.crossOriginIsolated&&'serviceWorker' in navigator&
   html.web .plist::before{content:"재생목록";font-weight:800;font-size:15px;color:#cfcfd3;padding:4px 6px 10px}
   html.web .trk{max-width:none;width:100%;height:58px}
   html.web .tools{grid-area:tools;display:flex!important;justify-content:flex-end;gap:4px;padding:10px 18px;border:0;border-bottom:1px solid #111}
+  /* too narrow for every button (e.g. a tablet): keep them whole and let the bar scroll sideways instead of squeezing */
+  html.web .tools{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  html.web .tools::-webkit-scrollbar{display:none}
+  html.web .tools>.tool{flex:none}
+  html.web .tools:not(.ovf) #trBtn~#savedBtn{margin-left:0}
+  html.web .tools.ovl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+  html.web .tools.ovr{-webkit-mask-image:linear-gradient(270deg,transparent,#000 36px);mask-image:linear-gradient(270deg,transparent,#000 36px)}
+  html.web .tools.ovl.ovr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+  html.web .tools.grab{cursor:grabbing}
   html.web .tool{flex-direction:row;height:44px;padding:0 16px;border-radius:12px;gap:8px;font-size:14.5px}
   html.web .tool svg.i{width:22px;height:22px}
   html.web .stage{grid-area:stage;margin:16px 22px 0;border-radius:18px}
@@ -3022,6 +3042,31 @@ html.th-lp #cas{filter:grayscale(1) contrast(1.15)}
 
 #themeBtn .i{fill:none}
 #themeBtn .i path.h{fill:currentColor;stroke:none}
+</style>
+<style>
+/* ---- tablets ---- */
+/* touch screens have no keyboard shortcuts to show */
+@media (pointer:coarse){html.web .kbd{display:none!important}}
+/* landscape tablet (about 1000–1300 px): keep the whole control row on one line */
+@media (min-width:1000px) and (max-width:1320px) and (min-height:560px){
+  html.web .k{width:68px;height:64px}html.web .k svg.i{width:26px;height:26px}html.web .k small{font-size:12px}
+  html.web .play{width:70px;height:70px}html.web .pad::before{margin:0 8px}html.web #playBtn{margin:0 6px}
+  html.web .tool{padding:0 12px}
+}
+/* portrait tablet: player on top, the playlist (with saved lists and to-dos) underneath, full width */
+@media (min-width:740px) and (max-width:999px) and (min-height:900px) and (orientation:portrait){
+  html.web .app,html.web .app.memo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(0,38vh);
+    grid-template-areas:"tools" "stage" "tl" "mix" "pad" "plist"}
+  html.web .plist{border-right:0;border-top:1px solid #2a2a2c}
+  html.web .stage{margin:14px 18px 0}
+  /* memo opens in the bottom area, in place of the playlist */
+  html.web .app.memo{grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(0,46vh);grid-template-areas:"tools" "stage" "tl" "mix" "pad" "memo"}
+  html.web .app.memo .plist{display:none}
+  html.web .memo-p{border-left:0;border-top:1px solid #2a2a2c;overflow:auto}
+  html.web .memo-p .list{min-height:60px}
+  html.web .k{width:62px;height:62px}html.web .k svg.i{width:24px;height:24px}html.web .k small{font-size:11.5px}html.web .play{width:66px;height:66px}html.web .pad::before{margin:0 6px}html.web #playBtn{margin:0 4px}html.web .pad{padding:10px 12px 14px}
+}
+@media (hover:none){html.web .trk .rm{margin-left:auto}}
 </style>
 </body>
 </html>
