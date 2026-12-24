@@ -219,7 +219,7 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
   <div class="song" id="memoSong"></div>
   <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><span>Enter 저장 · Shift+Enter 줄바꿈</span><button id="memoSave">저장</button></div></div>
   <div class="list" id="memoList"></div>
-  <div class="ft">시간을 누르면 그 위치로 이동해요 · 메모는 곡마다 따로 저장돼요</div>
+  <div class="ft">시간을 누르면 그 위치로 이동해요 · 글을 누르면 바로 고칠 수 있어요 · 메모는 곡마다 따로 저장돼요</div>
 </aside>
 </div>
 
@@ -268,6 +268,8 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .it .ts{background:#26303d;color:#f2b134;cursor:pointer}
 .memo-p .it .ts:hover{background:#33404f}
 .memo-p .it.now{outline:1.5px solid #f2b134;outline-offset:-1.5px}
+.memo-p .it p{cursor:text;border-radius:2px}.memo-p .it p:hover{background:#ffffff0a}
+.memo-p .it textarea.ed{grid-column:2;background:#0b0f14;border:1.5px solid #f2b134;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;padding:4px 6px;min-height:46px;width:100%;box-sizing:border-box}
 .memo-p .it p{margin:0;font-size:14px;line-height:1.55;color:#e8e2d2;white-space:pre-wrap;overflow-wrap:anywhere}
 .memo-p .it .x{color:#6b7383;font-size:17px;line-height:24px}
 @media (hover:hover){.memo-p .it .x{visibility:hidden}.memo-p .it:hover .x{visibility:visible}.memo-p .it .x:hover{color:#fff}}
@@ -276,6 +278,53 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .tool.memo-on{color:#f2b134!important}
 .mmk{position:absolute;top:-7px;width:8px;height:8px;margin-left:-4px;background:#f2b134;transform:rotate(45deg);pointer-events:none;z-index:3}
 </style>
+<style>
+html.web .plist::before{display:none!important}
+.plh,.svbox,.svd{display:none}
+html.web .plh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 2px 8px 6px;flex:none}
+html.web .plh b{font-weight:800;font-size:15px;color:#cfcfd3}
+.svbtn{width:34px;height:34px;border:1.5px solid #3a4656;display:grid;place-items:center;color:#f2b134;flex:none}
+.svbtn:hover{border-color:#f2b134;background:#f2b13414}
+.svbtn svg,.svd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.web .svbox{margin-top:auto;flex:none;display:flex;flex-direction:column;gap:6px;border-top:1px solid #2a2a2c;padding-top:4px}
+.svh{display:flex;align-items:center;justify-content:space-between;padding:12px 6px 6px;width:100%;text-align:left}
+.svh b{font-weight:800;font-size:15px;color:#cfcfd3}.svh .r{display:flex;align-items:center;gap:8px;font-size:12px;color:#f2b134}
+.svh .r i{font-style:normal;color:#cfcfd3;font-size:13px;display:inline-block;transition:transform .2s}
+.svbox.shut .svr,.svbox.shut .svempty{display:none}.svbox.shut .svh .r i{transform:rotate(180deg)}
+.svr{flex:none;display:flex;align-items:center;gap:12px;height:56px;padding:0 4px 0 10px;background:#141a22;color:#e8e2d2;cursor:pointer}
+.svr:hover{background:#1f2834}
+.svr .t,.svs .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.svr .t b,.svs .t b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svr .t span,.svs .t span{font-size:11.5px;color:#9aa2ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svr .gt{color:#6b7383;font-size:18px}
+.svr .xx,.svs .xx{width:28px;height:36px;color:#6b7383;font-size:16px;flex:none}
+@media (hover:hover){.svr .xx,.svs .xx{visibility:hidden}.svr:hover .xx,.svs:hover .xx{visibility:visible}.svr .xx:hover,.svs .xx:hover{color:#fff}}
+.svempty{font-size:12px;color:#8d96a3;padding:4px 6px 8px}
+.svic{position:relative;width:40px;height:38px;flex:none}
+.svic i{position:absolute;width:30px;height:30px;border:1.5px solid #3a4656;background:#161d27}
+.svic i:nth-child(1){left:10px;top:0}.svic i:nth-child(2){left:5px;top:4px}
+.svic b{position:absolute;left:0;top:8px;width:30px;height:30px;background:#f2b134;display:grid;place-items:center;color:#14110a}
+.svic b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+html.web .plist.svmode .svd{display:flex;flex-direction:column;gap:6px}
+.svdh{display:flex;align-items:center;gap:4px;padding:2px 2px 4px}
+.svdh button{width:32px;height:32px;display:grid;place-items:center;color:#e8e2d2}
+.svdh b{font-weight:800;font-size:15px;color:#cfcfd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svsub{font-size:12px;color:#f2b134;padding:0 6px 6px}
+.svplay{height:40px;background:#f2b134;color:#111;font-weight:700;font-size:13.5px;margin:2px 0 6px}
+.svplay[disabled]{opacity:.4}
+.svs{display:flex;align-items:center;gap:10px;height:58px;padding:0 4px 0 10px;background:#18202a;color:#e8e2d2}
+.svs .n{width:22px;height:22px;background:#38383b;font:800 12px/22px system-ui;text-align:center;flex:none}
+.svs .t b{font-family:'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.svadd{height:52px;border:2px dashed #3a4656;color:#f2b134;font-weight:700;font-size:13.5px;text-align:left;padding:0 14px;margin-top:2px}
+.svdlg{position:fixed;inset:0;z-index:60;background:#000a;display:none;place-items:center}.svdlg.on{display:grid}
+.svdlg .in{width:min(440px,92vw);background:#141a22;border-top:4px solid #f2b134;padding:20px 22px;display:flex;flex-direction:column;gap:12px;color:#e8e2d2;box-shadow:0 20px 60px #000}
+.svdlg h3{margin:0;font-size:18px}.svdlg p{margin:-6px 0 0;font-size:13px;color:#9aa2ae}
+.svdlg input{height:46px;background:#0b0f14;border:2px solid #f2b134;color:#efe8d6;font:500 16px inherit;padding:0 12px;outline:0}
+.svdlg .chips{display:flex;gap:8px;flex-wrap:wrap}.svdlg .chips .or{flex-basis:100%;font-size:12.5px;color:#9aa2ae;margin-top:2px}
+.svdlg .chips button{border:1.5px solid #3a4656;padding:8px 12px;font-size:13px;color:#e8e2d2}.svdlg .chips button:hover{border-color:#f2b134}
+.svdlg .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.svdlg .bt button{padding:10px 18px;font-weight:700;font-size:14px;color:#e8e2d2}.svdlg .bt .ok{background:#f2b134;color:#111}
+</style>
+<div class="svdlg" id="svDlg" role="dialog" aria-modal="true" aria-labelledby="svDlgT"><div class="in"><h3 id="svDlgT"></h3><p id="svDlgD"></p><input id="svDlgIn" maxlength="40" autocomplete="off" aria-label="재생목록 이름"><div class="chips" id="svDlgChips"></div><div class="bt"><button id="svDlgNo">취소</button><button class="ok" id="svDlgOk">저장</button></div></div></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="shSpd" role="dialog" aria-label="배속">
   <div class="grab"></div>
@@ -538,12 +587,22 @@ function plSaveNow(){
   const items=tracks.map(t=>t.yt?{yt:t.ytid,title:t.title,sub:t.sub,a:t.a,b:t.b}:{k:t.key,name:t.name,type:t.type,a:t.a,b:t.b});
   const cur=T?tracks.indexOf(T):-1,time=T?T.el.currentTime||0:0;
   try{localStorage.setItem('abloop.playlist',JSON.stringify({v:1,items,cur,time}))}catch(e){}
-  const keep=new Set(tracks.filter(t=>!t.yt).map(t=>t.key));
+  const keep=new Set(tracks.filter(t=>!t.yt).map(t=>t.key));SV.list().forEach(l=>l.items.forEach(it=>{if(it.k)keep.add(it.k)}));   // saved lists keep their songs too
   PL.keys().then(ks=>ks.forEach(k=>{if(!keep.has(k))PL.del(k).catch(()=>{})})).catch(()=>{});
 }
 const plSave=()=>{clearTimeout(plSaveT);plSaveT=setTimeout(plSaveNow,400)};
 addEventListener('pagehide',plSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)plSaveNow()});
 setInterval(()=>{if(T&&!T.el.paused)plSaveNow()},10000);
+/* adds saved entries (files from this browser's storage, YouTube by id) to the queue; returns how many were missing */
+async function loadItems(items){let lost=0;restoring=true;
+  try{for(const it of items){
+      if(it.yt){if(addYouTube('https://youtu.be/'+it.yt)){const t=tracks[tracks.length-1];if(it.title)t.title=it.title;if(it.sub)t.sub=it.sub;t.a=it.a;t.b=it.b}continue}
+      let blob=null;try{blob=await PL.get(it.k)}catch(e){}
+      if(!blob){lost++;continue}
+      const n=tracks.length;addFiles([blob instanceof File?blob:new File([blob],it.name||'곡',{type:it.type||blob.type})]);
+      if(tracks.length>n){const t=tracks[tracks.length-1];t.a=it.a;t.b=it.b}}}
+  finally{restoring=false}
+  return lost}
 async function plRestore(){
   let m=null;try{m=JSON.parse(localStorage.getItem('abloop.playlist')||'null')}catch(e){}
   if(!m||!m.items||!m.items.length){plReady=true;return}
@@ -563,17 +622,82 @@ async function plRestore(){
   if(tm>0){const go=()=>{try{t.el.currentTime=tm}catch(e){}showTrack()};if(t.el.readyState>0||t.el._loaded)go();else t.el.addEventListener('loadedmetadata',go,{once:true})}
   renderList();toast(lost?`지난 재생목록을 불러왔어요 (${lost}곡은 다시 추가해 주세요)`:'지난 재생목록을 불러왔어요');
 }
+
+/* ---------- saved playlists (desktop): name + songs, kept in this browser. The song files stay in the same storage as the queue ---------- */
+const SV={list(){try{return JSON.parse(localStorage.getItem('abloop.saved')||'[]')}catch(e){return[]}},
+  save(l){try{localStorage.setItem('abloop.saved',JSON.stringify(l))}catch(e){toast('저장 공간이 부족해요')}},
+  find(id){return SV.list().find(x=>x.id===id)},
+  put(x){const l=SV.list(),i=l.findIndex(y=>y.id===x.id);if(i<0)l.unshift(x);else l[i]=x;SV.save(l)},
+  del(id){SV.save(SV.list().filter(x=>x.id!==id))}};
+let svOpen=null,svShut=recall('svShut',false);
+const itemOfTrack=t=>t.yt?{yt:t.ytid,title:t.title,sub:t.sub,a:t.a,b:t.b}:{k:t.key,name:t.name,type:t.type,a:t.a,b:t.b,title:t.title,sub:t.sub};
+const svDate=at=>{const d=new Date(at),n=new Date();return d.toDateString()===n.toDateString()?'오늘':`${d.getMonth()+1}월 ${d.getDate()}일`};
+const svSong=it=>{if(it.title)return{t:it.title,a:it.sub||''};const b=(it.name||'곡').replace(/\.[^.]+$/,''),i=b.indexOf(' - ');return i>0?{t:b.slice(i+3),a:b.slice(0,i)}:{t:b,a:''}};
+const SVICON='<span class="svic" aria-hidden="true"><i></i><i></i><b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" opacity=".6"/></svg></b></span>';
+function svHead(){return '<div class="plh"><b>재생목록</b><button class="svbtn" id="svSave" aria-label="지금 목록 저장" title="지금 목록 저장"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 11.5h13M3 17h8"/><path d="M18 14v7M14.5 17.5h7"/></svg></button></div>'}
+function svBox(){const l=SV.list();
+  return `<div class="svbox${svShut?' shut':''}"><button class="svh" id="svToggle" aria-expanded="${!svShut}"><b>저장한 재생목록</b><span class="r"><span>${l.length}개</span><i>▾</i></span></button>`+
+    (l.length?l.map(x=>`<div class="svr" data-svo="${esc(x.id)}" role="button" tabindex="0">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`).join('')
+      :'<div class="svempty">위의 아이콘으로 지금 목록을 저장해 보세요</div>')+'</div>'}
+function svDetail(){const x=SV.find(svOpen);if(!x){svOpen=null;return null}
+  return `<div class="svd"><div class="svdh"><button id="svBack" aria-label="재생목록으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(x.name)}</b></div><div class="svsub">${x.items.length}곡 · ${svDate(x.at)}</div>
+   <button class="svplay" id="svPlay"${x.items.length?'':' disabled'}>▶ 이 목록 재생</button>`+
+   x.items.map((it,i)=>{const g=svSong(it);return `<div class="svs"><span class="n">${i+1}</span><span class="t"><b>${esc(g.t)}</b>${g.a?`<span>${esc(g.a)}</span>`:''}</span><button class="xx" data-svx="${i}" aria-label="이 목록에서 빼기">×</button></div>`}).join('')+
+   `<button class="svadd" id="svAdd">+ 곡 추가</button></div>`}
+/* dialog: name the list (or overwrite one), or confirm a delete */
+function svAsk(title,desc,{value=null,chips=[],ok='저장',onOk,onChip}={}){
+  const d=$('svDlg');$('svDlgT').textContent=title;$('svDlgD').textContent=desc||'';
+  const inp=$('svDlgIn');inp.style.display=value==null?'none':'';inp.value=value??'';
+  $('svDlgChips').innerHTML=chips.length?'<div class="or">또는 저장한 목록에 덮어쓰기</div>'+chips.map(c=>`<button data-chip="${esc(c.id)}">${esc(c.name)}</button>`).join(''):'';
+  $('svDlgOk').textContent=ok;d.classList.add('on');if(value!=null)setTimeout(()=>{inp.focus();inp.select()},30);
+  const close=()=>d.classList.remove('on');
+  $('svDlgOk').onclick=()=>{if(value!=null&&!inp.value.trim()){toast('이름을 적어 주세요');return}close();onOk&&onOk(inp.value.trim())};
+  $('svDlgNo').onclick=close;$('svDlgChips').onclick=e=>{const b=e.target.closest('[data-chip]');if(b){close();onChip&&onChip(b.dataset.chip)}};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('svDlgOk').click()}else if(e.key==='Escape')close()};
+}
+function svSaveNow(){
+  if(!tracks.length){toast('저장할 곡이 없어요');return}
+  const items=tracks.map(itemOfTrack),d=new Date(),l=SV.list(),names=new Set(l.map(x=>x.name));
+  let base=`${d.getMonth()+1}월 ${d.getDate()}일 연습`,name=base,k=2;while(names.has(name))name=base+' '+k++;
+  svAsk('지금 목록 저장',`${items.length}곡 · 각 곡의 반복 구간도 함께 저장돼요`,{value:name,chips:l,
+    onOk:v=>{SV.put({id:'s'+Date.now().toString(36),name:v,items,at:Date.now()});renderList();toast(`‘${v}’ 저장했어요`)},
+    onChip:id=>{const x=SV.find(id);if(!x)return;svAsk(`‘${x.name}’에 덮어쓸까요?`,'원래 들어 있던 곡 목록은 지금 목록으로 바뀌어요',{ok:'덮어쓰기',onOk:()=>{x.items=items;x.at=Date.now();SV.put(x);renderList();toast(`‘${x.name}’에 덮어썼어요`)}})}});
+}
+async function svPlay(){const x=SV.find(svOpen);if(!x||!x.items.length)return;
+  while(tracks.length)removeTrack(tracks.length-1);
+  svOpen=null;const lost=await loadItems(x.items);
+  if(tracks.length)select(0,true);renderList();
+  toast(lost?`‘${x.name}’ 재생 · ${lost}곡은 이 브라우저에 파일이 없어서 뺐어요`:`‘${x.name}’ 재생`)}
+const svFile=document.createElement('input');svFile.type='file';svFile.multiple=true;svFile.accept='video/*,audio/*';svFile.hidden=true;document.body.appendChild(svFile);
+svFile.onchange=async()=>{const x=SV.find(svOpen),fs=[...svFile.files];svFile.value='';if(!x||!fs.length)return;
+  let n=0;for(const f of fs){const k='abloop:'+f.name+':'+f.size;try{await PL.put(k,f)}catch(e){plFull();continue}x.items.push({k,name:f.name,type:f.type,a:null,b:null});n++}
+  x.at=Date.now();SV.put(x);renderList();toast(`‘${x.name}’에 ${n}곡 담았어요`)};
+function svClick(e){
+  const q=id=>e.target.closest(id);
+  if(q('#svSave')){svSaveNow();return true}
+  if(q('#svToggle')){svShut=!svShut;store('svShut',svShut);renderList();return true}
+  const d=q('[data-svd]');if(d){const x=SV.find(d.dataset.svd);if(x)svAsk(`‘${x.name}’을 지울까요?`,'곡 파일은 그대로 남아요',{ok:'지우기',onOk:()=>{SV.del(x.id);renderList();toast('재생목록을 지웠어요')}});return true}
+  const o=q('[data-svo]');if(o){svOpen=o.dataset.svo;renderList();return true}
+  if(q('#svBack')){svOpen=null;renderList();return true}
+  if(q('#svPlay')){svPlay();return true}
+  if(q('#svAdd')){svFile.click();return true}
+  const x=q('[data-svx]');if(x){const l=SV.find(svOpen);if(l){l.items.splice(+x.dataset.svx,1);SV.put(l);renderList()}return true}
+  return false}
 function renderList(){
   plSave();
+  if(svOpen){const h=svDetail();if(h!=null){$('plist').innerHTML=h;$('plist').classList.add('svmode');return}}
+  $('plist').classList.remove('svmode');
   $('plist').innerHTML=tracks.map((t,i)=>{
     const lp=t.a!=null||t.b!=null?`<span class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</span>`:`<span>${fmt(t.dur)}</span>`;
     const ar=t.sub?`<i class="ar">${esc(t.sub)}</i>`:'';const lp2=t.a!=null||t.b!=null?`<em class="lp">반복 ${fmt(lo(t))}–${fmt(hi(t))}</em>`:`<em>${fmt(t.dur)}</em>`;
     return `<button class="trk${t===T?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(t.title)}${t.yt?'<span class="yt">YT</span>':''}</b><span class="m">${ar}${ar?'<i class="dot">·</i>':''}${lp2}</span></span><span class="rm" data-rm="${i}" role="button" aria-label="목록에서 빼기">×</span></button>`;
   }).join('')+'<button class="trk add" id="addBtn">+ 곡 추가</button>';
+  $('plist').insertAdjacentHTML('afterbegin',svHead());$('plist').insertAdjacentHTML('beforeend',svBox());
 }
 let plDragged=false;   // set right after a drag so the drop doesn't also count as a tap
 $('plist').onclick=e=>{
   if(plDragged){plDragged=false;return}
+  if(svClick(e))return;
   const rm=e.target.closest('[data-rm]');if(rm){removeTrack(Number(rm.dataset.rm));return}
   const b=e.target.closest('.trk');if(!b)return;
   if(b.id==='addBtn')return openPick();
@@ -653,7 +777,7 @@ function memoUI(){
   if(T&&T.dur)L.forEach(m=>{const k=document.createElement('span');k.className='mmk';k.style.left=Math.min(100,m.t/T.dur*100)+'%';tr.appendChild(k)});
   if(!memoOpen())return;
   $('memoSong').textContent=T?T.title:'곡을 열면 메모를 남길 수 있어요';
-  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p>${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button></div>`).join('')
+  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p data-ed="${i}" title="눌러서 고치기">${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button></div>`).join('')
     :'<div class="empty">'+(T?'아직 메모가 없어요<br>원하는 곳에서 멈추거나 재생하면서 적어 보세요':'')+'</div>';
   memoTick(true);
 }
@@ -672,7 +796,18 @@ $('memoSave').onclick=memoAdd;
 $('memoIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();memoAdd()}});
 $('memoList').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){memoOf(T).splice(+d.dataset.del,1);memoSaveAll();memoUI();return}
-  const g=e.target.closest('[data-go]');if(g){const m=memoOf(T)[+g.dataset.go];if(m){seek(m.t);memoTick(true)}}});
+  const g=e.target.closest('[data-go]');if(g){const m=memoOf(T)[+g.dataset.go];if(m){seek(m.t);memoTick(true)}return}
+  const ed=e.target.closest('[data-ed]');if(ed)memoEdit(ed)});
+/* tap a memo's text to fix it: Enter saves, Shift+Enter new line, Esc leaves it as it was; emptied = removed */
+function memoEdit(p){const i=+p.dataset.ed,L=memoOf(T),m=L[i];if(!m)return;
+  const ta=document.createElement('textarea');ta.className='ed';ta.value=m.x;p.replaceWith(ta);
+  const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};fit();ta.addEventListener('input',fit);
+  ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+  let done=false;const fin=save=>{if(done)return;done=true;
+    if(save){const v=ta.value.trim();if(v){if(v!==m.x){m.x=v;toast('메모를 고쳤어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
+    memoUI()};
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
+  ta.addEventListener('blur',()=>fin(true))}
 if(recall('memoOpen',false))memoToggle(true);
 
 /* ---------- loop: start / end, each with its own cancel ----------
