@@ -145,6 +145,8 @@ html.th-lp .metro .presets .pre.on .tn{color:#10151c}
 .tool.hot{color:var(--mint)}
 </style>
 <div class="tools">
+  <button class="tool webonly" id="tdBtn" aria-expanded="false"><svg class="i"><path d="M4 5h3v3H4zM4 11h3v3H4zM4 17h3v3H4z"/><path d="M10 6.5h10M10 12.5h10M10 18.5h7"/></svg>할 일</button>
+  <button class="tool webonly" id="trBtn"><svg class="i"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/><path d="M8 13h2M12 13h2M16 13h1M8 16.5h2M12 16.5h2"/></svg>기록</button>
   <button class="tool" id="savedBtn" aria-label="저장된 분리 결과 관리"><svg class="i"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="svlf">저장 관리</span><span class="svls">저장</span></button>
   <button class="tool" id="openSmall"><svg class="i"><path d="M3 6h6l2 2h10v11H3z"/></svg>곡</button>
   <button class="tool" id="spdBtn"><svg class="i"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></svg><span id="spdLbl">x1.00</span></button>
@@ -219,7 +221,7 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
   <div class="song" id="memoSong"></div>
   <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><div class="rhed" id="rhEd" hidden><div class="rhv" id="rhView"></div><div class="feel" id="rhFeel" role="group" aria-label="박 나누기"><button data-n="3" title="셋잇단으로 나누기" aria-label="셋잇단">3</button><button data-n="4" title="16분으로 나누기" aria-label="16분">4</button><span class="fx"><button id="rhRep" title="고른 박을 뒤로 복사" aria-label="고른 박을 뒤로 복사">⧉</button><button id="rhClr" title="마디 비우기" aria-label="마디 비우기">⌫</button></span></div><div class="beats" id="rhBeats"></div><div class="rhpre" id="rhPre"></div></div><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><button class="rtog" id="rhTog" aria-pressed="false">♩ 리듬</button><span id="memoHint">Enter 저장</span><button id="memoSave">저장</button></div></div>
   <div class="list" id="memoList"></div>
-  <div class="ft">시간을 누르면 그 위치로 이동해요 · 시간을 꾹 누르고 좌우로 끌면 살짝 옮겨요 · 글이나 리듬을 누르면 고칠 수 있어요 · Shift+Enter 줄바꿈 · 메모는 곡마다 따로 저장돼요</div>
+  <div class="ft">Shift+Enter 줄바꿈</div>
   <div class="kp" id="kpBox"><b>키 포인트</b><div class="kpl" id="kpIn"><div class="kpr"><textarea rows="1" data-k="0" aria-label="키 포인트 1번째 줄" placeholder="이 곡에서 꼭 기억할 것을 적어 두세요"></textarea></div><div class="kpr"><textarea rows="1" data-k="1" aria-label="키 포인트 2번째 줄"></textarea></div><div class="kpr"><textarea rows="1" data-k="2" aria-label="키 포인트 3번째 줄"></textarea></div></div></div>
   <button class="mgbtn" id="memoMgBtn">메모 관리</button>
   <div class="mg" id="memoMg" hidden><div class="mh"><button id="memoMgBack" aria-label="메모로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>메모 관리</b><span></span></div><div class="mgsub" id="memoMgSub"></div><div class="mgl" id="memoMgList"></div><div class="ft">곡을 재생목록에서 빼도 메모는 남아 있어요 · 같은 파일을 다시 열면 메모가 다시 보여요</div></div>
@@ -337,6 +339,44 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .mgr .t i.cur{color:#f2b134}.memo-p .mgr .t i.gone{color:#8d96a3}
 .memo-p .mgr .del{flex:none;border:1.5px solid #3a4656;color:#e8e2d2;font-size:12px;font-weight:700;padding:6px 10px}
 .memo-p .mgr .del:hover{border-color:#e2552c;color:#ff8a66}
+
+.webonly{display:none!important}html.web .webonly{display:flex!important}
+html.web #trBtn{margin-right:auto}
+html.web .tool#tdBtn.on{color:#f2b134!important}
+.tdbox{flex:none;border-top:1px solid #2a2a2c;padding-top:4px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.tdbox[hidden]{display:none}
+
+.tdh{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 2px}
+.tdh b{font-weight:800;font-size:15px;color:#cfcfd3}.tdh span{font-size:12px;color:#f2b134;font-weight:700}
+.tdd{font-size:11.5px;color:#8d96a3;padding:0 6px 2px}
+.tdr{display:flex;align-items:center;gap:10px;background:#141a22;padding:0 10px;height:44px}
+.tdr .cb{width:18px;height:18px;border:1.8px solid #5a6a80;flex:none;display:grid;place-items:center;padding:0}
+.tdr .cb:hover{border-color:#f2b134}
+.tdr.done .cb{background:#f2b134;border-color:#f2b134}.tdr.done .cb:after{content:"";width:5px;height:9px;border:solid #111;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.tdr .tx{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#e8e2d2;font-family:inherit;font-size:13px;padding:0;height:100%;user-select:text}
+.tdr .tx::placeholder{color:#5a6472}.tdr:focus-within{outline:1.5px solid #f2b134;outline-offset:-1.5px}
+.tdr.done .tx{color:#7b8594;text-decoration:line-through}
+.tdbar{height:4px;background:#26303d;margin:2px 6px 0}.tdbar b{display:block;height:100%;width:0;background:#f2b134;transition:width .2s}
+.tkr{position:fixed;inset:0;background:#000a;z-index:58;display:grid;place-items:center}.tkr[hidden]{display:none}
+.tkp{width:min(560px,94vw);max-height:94vh;overflow:auto;background:#141a22;border-top:4px solid #f2b134;padding:20px 22px;color:#e8e2d2;box-shadow:0 20px 60px #000;display:flex;flex-direction:column;gap:14px}
+.tkp .hd{display:flex;align-items:center;justify-content:space-between}.tkp .hd h3{margin:0;font-size:18px}
+.tkp .nav{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:700}.tkp .nav button{width:28px;height:28px;color:#8d96a3;font-size:18px}.tkp .nav button:hover{color:#f2b134}
+.tkp .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tkp .st div{background:#0b0f14;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tkp .st b{font:700 22px 'Oswald',sans-serif;color:#f2b134}.tkp .st span{font-size:11.5px;color:#9aa2ae}
+.tkp .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.tkp .cal .w{font-size:11px;color:#6b7383;text-align:center;padding-bottom:2px}
+.tkp .cal .d{height:46px;background:#0b0f14;padding:4px 6px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;font:600 11px 'Oswald',sans-serif;color:#8d96a3;text-align:left}
+.tkp .cal .d:hover{background:#1a222c}.tkp .cal .d.fut{opacity:.35;cursor:default}
+.tkp .cal .d .dots{display:flex;gap:3px;min-height:7px}.tkp .cal .d .dots i{width:7px;height:7px;background:#3a4656}.tkp .cal .d .dots i.on{background:#f2b134}
+.tkp .cal .d.all{outline:1.5px solid #f2b13488;outline-offset:-1.5px}
+.tkp .cal .d.today{outline:1.5px solid #f2b134;outline-offset:-1.5px;color:#f2b134}
+.tkp .cal .d.sel{background:#1f2834}
+.tkp .day{background:#0b0f14;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tkp .day h4{margin:0;font-size:12.5px;color:#f2b134}.tkp .day p{margin:0;font-size:12.5px;color:#8d96a3}
+.tkp .day div{font-size:13px;display:flex;gap:8px;align-items:center}.tkp .day div s{color:#7b8594}
+.tkp .day div:before{content:"";width:12px;height:12px;border:1.5px solid #5a6a80;flex:none}.tkp .day div.ok:before{background:#f2b134;border-color:#f2b134}
+.tkp .ft{display:flex;justify-content:flex-end}.tkp .ft button{padding:9px 18px;font-weight:700;color:#e8e2d2;border:1.5px solid #3a4656}.tkp .ft button:hover{border-color:#f2b134}
 .memo-p .empty{color:#8d96a3;font-size:13px;line-height:1.7;text-align:center;padding:24px 0}
 .memo-p .ft{font-size:11.5px;color:#8d96a3;line-height:1.5}
 .tool.memo-on{color:#f2b134!important}
@@ -404,6 +444,9 @@ html.web .plist.svmode .svd{display:flex;flex-direction:column;gap:6px}
 .svdlg .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.svdlg .bt button{padding:10px 18px;font-weight:700;font-size:14px;color:#e8e2d2}.svdlg .bt #svDlgAlt{border:1.5px solid #3a4656}.svdlg .bt #svDlgAlt:hover{border-color:#f2b134}
 .svdlg .bt .ok{background:#f2b134;color:#111}
 </style>
+<div class="tkr" id="tkr" hidden role="dialog" aria-modal="true" aria-labelledby="tkT"><div class="tkp"><div class="hd"><h3 id="tkT">할 일 기록</h3><div class="nav"><button id="tkPrev" aria-label="이전 달">‹</button><span id="tkMon"></span><button id="tkNext" aria-label="다음 달">›</button></div></div>
+<div class="st"><div><b id="tkStreak"></b><span>연속으로 다 끝낸 날</span></div><div><b id="tkRate"></b><span id="tkRateS"></span></div><div><b id="tkFull"></b><span>할 일을 다 끝낸 날</span></div></div>
+<div class="cal" id="tkCal"></div><div class="day" id="tkDay"></div><div class="ft"><button id="tkX">닫기</button></div></div></div>
 <div class="svdlg" id="svDlg" role="dialog" aria-modal="true" aria-labelledby="svDlgT"><div class="in"><h3 id="svDlgT"></h3><p id="svDlgD"></p><input id="svDlgIn" maxlength="40" autocomplete="off" aria-label="재생목록 이름"><div class="chips" id="svDlgChips"></div><div class="bt"><button id="svDlgNo">취소</button><button id="svDlgAlt" hidden></button><button class="ok" id="svDlgOk">저장</button></div></div></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="shSpd" role="dialog" aria-label="배속">
@@ -782,6 +825,7 @@ function renderList(){
     return `<button class="trk${t===T?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(t.title)}${t.yt?'<span class="yt">YT</span>':''}</b><span class="m">${ar}${ar?'<i class="dot">·</i>':''}${lp2}</span></span><span class="rm" data-rm="${i}" role="button" aria-label="목록에서 빼기">×</span></button>`;
   }).join('')+'<button class="trk add" id="addBtn">+ 곡 추가</button>';
   $('plist').insertAdjacentHTML('afterbegin',svHead());$('plist').insertAdjacentHTML('beforeend',svBox());
+  if(typeof tdBox!=='undefined')$('plist').appendChild(tdBox);
 }
 let plDragged=false;   // set right after a drag so the drop doesn't also count as a tap
 $('plist').onclick=e=>{
@@ -794,6 +838,60 @@ $('plist').onclick=e=>{
 };
 
 
+/* ---------- to-do: three things for today, kept per day; the 기록 view tracks them over time ---------- */
+var TODO=recall('todo',{});
+const tdKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const tdDay=k=>TODO[k]||[];
+const tdStat=k=>{const L=tdDay(k).filter(x=>x.x&&x.x.trim());return{n:L.length,d:L.filter(x=>x.d).length}};
+const tdAll=k=>{const s=tdStat(k);return s.n>0&&s.d===s.n};
+var tdBox=document.createElement('div');   // var: renderList may run before this line
+tdBox.className='tdbox';tdBox.id='tdBox';tdBox.hidden=true;
+tdBox.innerHTML='<div class="tdh"><b>오늘 할 일</b><span id="tdCnt"></span></div><div class="tdd" id="tdDate"></div>'+
+  [0,1,2].map(i=>`<div class="tdr" data-i="${i}"><button class="cb" data-tdc="${i}" aria-label="${i+1}번째 할 일 끝냄"></button><input class="tx" data-tdi="${i}" maxlength="80" placeholder="${i?'':'할 일 적기…'}" aria-label="${i+1}번째 할 일"></div>`).join('')+
+  '<div class="tdbar"><b id="tdBar"></b></div>';
+let tdToday=tdKey(),tdT=null;
+function tdUI(){const k=tdKey();if(k!==tdToday)tdToday=k;
+  const L=tdDay(k),d=new Date();tdBox.querySelector('#tdDate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
+  tdBox.querySelectorAll('.tdr').forEach((r,i)=>{const it=L[i]||{x:'',d:false},inp=r.querySelector('input');
+    if(document.activeElement!==inp)inp.value=it.x||'';r.classList.toggle('done',!!(it.d&&it.x));r.querySelector('.cb').setAttribute('aria-pressed',!!it.d)});
+  const s=tdStat(k);tdBox.querySelector('#tdCnt').textContent=`${s.d} / ${s.n||3}`;tdBox.querySelector('#tdBar').style.width=(s.n?s.d/s.n*100:0)+'%'}
+function tdSave(){const k=tdKey(),L=[0,1,2].map(i=>{const o=(TODO[k]||[])[i]||{};const v=tdBox.querySelector(`[data-tdi="${i}"]`).value.trim();return{x:v,d:!!(o.d&&v)}});
+  if(L.some(x=>x.x))TODO[k]=L;else delete TODO[k];store('todo',TODO)}
+tdBox.addEventListener('input',e=>{if(!e.target.matches('[data-tdi]'))return;clearTimeout(tdT);tdT=setTimeout(()=>{tdSave();tdUI()},400)});
+tdBox.addEventListener('focusout',e=>{if(e.target.matches('[data-tdi]')){clearTimeout(tdT);tdSave();tdUI()}});
+tdBox.addEventListener('keydown',e=>{const i=e.target.dataset&&e.target.dataset.tdi;if(i==null||e.isComposing)return;
+  if(e.key==='Enter'){e.preventDefault();const n=tdBox.querySelector(`[data-tdi="${+i+1}"]`);if(n)n.focus();else e.target.blur()}
+  else if(e.key==='Escape')e.target.blur()});
+tdBox.addEventListener('click',e=>{const c=e.target.closest('[data-tdc]');if(!c)return;const i=+c.dataset.tdc,k=tdKey();tdSave();
+  const L=TODO[k];if(!L||!L[i]||!L[i].x){tdBox.querySelector(`[data-tdi="${i}"]`).focus();return}
+  L[i].d=!L[i].d;store('todo',TODO);tdUI();if(L[i].d)vib();if(tdAll(k)&&L[i].d)toast('오늘 할 일을 다 끝냈어요')});
+function tdToggle(on){on=on??tdBox.hidden;tdBox.hidden=!on;$('tdBtn').classList.toggle('on',on);$('tdBtn').setAttribute('aria-expanded',on);store('tdOpen',on);
+  if(on){renderList();tdUI();if(!tdStat(tdKey()).n)setTimeout(()=>tdBox.querySelector('[data-tdi="0"]').focus(),50)}}
+$('tdBtn').onclick=()=>tdToggle();
+setInterval(()=>{if(tdKey()!==tdToday&&!tdBox.hidden)tdUI()},60000);
+
+/* tracker: a month of days, each with how many of its to-dos got done */
+let tkM=null,tkSel=null;
+function tkOpen(){const d=new Date();tkM=[d.getFullYear(),d.getMonth()];tkSel=tdKey();tkUI();$('tkr').hidden=false}
+function tkClose(){$('tkr').hidden=true}
+function tkUI(){const [y,m]=tkM,first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),today=tdKey();
+  $('tkMon').textContent=`${y}년 ${m+1}월`;
+  let n=0,dn=0,full=0;
+  let h='일월화수목금토'.split('').map(w=>`<div class="w">${w}</div>`).join('')+'<div class="x"></div>'.repeat(first.getDay());
+  for(let i=1;i<=days;i++){const k=tdKey(new Date(y,m,i)),s=tdStat(k),fut=k>today;n+=s.n;dn+=s.d;if(tdAll(k))full++;
+    h+=`<button class="d${tdAll(k)?' all':''}${k===today?' today':''}${k===tkSel?' sel':''}${fut?' fut':''}" data-tk="${k}"${fut?' disabled':''}><span>${i}</span><span class="dots">${s.n?Array.from({length:s.n},(_,j)=>`<i class="${j<s.d?'on':''}"></i>`).join(''):''}</span></button>`}
+  $('tkCal').innerHTML=h;
+  let st=0;const c=new Date();if(!tdAll(tdKey(c)))c.setDate(c.getDate()-1);while(tdAll(tdKey(c))){st++;c.setDate(c.getDate()-1)}
+  $('tkStreak').textContent=st+'일';$('tkRate').textContent=n?Math.round(dn/n*100)+'%':'–';$('tkRateS').textContent=n?`이번 달 완료율 (${dn}/${n})`:'이번 달 완료율';$('tkFull').textContent=full+'일';
+  const L=tdDay(tkSel).filter(x=>x.x),sd=new Date(tkSel+'T00:00'),s=tdStat(tkSel);
+  $('tkDay').innerHTML=`<h4>${sd.getMonth()+1}월 ${sd.getDate()}일${tkSel===today?' (오늘)':''}${s.n?` · ${s.d}/${s.n}`:''}</h4>`+(L.length?L.map(x=>`<div class="${x.d?'ok':''}">${x.d?`<s>${esc(x.x)}</s>`:esc(x.x)}</div>`).join(''):'<p>적어 둔 할 일이 없어요</p>')}
+$('tkCal').onclick=e=>{const b=e.target.closest('[data-tk]');if(b&&!b.disabled){tkSel=b.dataset.tk;tkUI()}};
+$('tkPrev').onclick=()=>{tkM=tkM[1]?[tkM[0],tkM[1]-1]:[tkM[0]-1,11];tkUI()};
+$('tkNext').onclick=()=>{tkM=tkM[1]<11?[tkM[0],tkM[1]+1]:[tkM[0]+1,0];tkUI()};
+$('tkX').onclick=tkClose;$('tkr').onclick=e=>{if(e.target.id==='tkr')tkClose()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tkr').hidden){e.stopPropagation();tkClose()}},true);
+$('trBtn').onclick=tkOpen;
+if(recall('tdOpen',false))tdToggle(true);
 /* ---------- saved playlists: drag a row to change their order (mouse: press and drag · touch: hold, then drag) ---------- */
 (()=>{const L=$('plist');let d=null;
   const rows=()=>[...L.querySelectorAll('.svr')];
