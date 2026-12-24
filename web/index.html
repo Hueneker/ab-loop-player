@@ -220,6 +220,8 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
   <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><div class="rhed" id="rhEd" hidden><div class="rhv" id="rhView"></div><div class="feel" id="rhFeel" role="group" aria-label="박 나누기"><button data-n="3" title="셋잇단으로 나누기" aria-label="셋잇단">3</button><button data-n="4" title="16분으로 나누기" aria-label="16분">4</button><span class="fx"><button id="rhRep" title="고른 박을 뒤로 복사" aria-label="고른 박을 뒤로 복사">⧉</button><button id="rhClr" title="마디 비우기" aria-label="마디 비우기">⌫</button></span></div><div class="beats" id="rhBeats"></div><div class="rhpre" id="rhPre"></div></div><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><button class="rtog" id="rhTog" aria-pressed="false">♩ 리듬</button><span id="memoHint">Enter 저장</span><button id="memoSave">저장</button></div></div>
   <div class="list" id="memoList"></div>
   <div class="ft">시간을 누르면 그 위치로 이동해요 · 시간을 꾹 누르고 좌우로 끌면 살짝 옮겨요 · 글이나 리듬을 누르면 고칠 수 있어요 · Shift+Enter 줄바꿈 · 메모는 곡마다 따로 저장돼요</div>
+  <button class="mgbtn" id="memoMgBtn">메모 관리</button>
+  <div class="mg" id="memoMg" hidden><div class="mh"><button id="memoMgBack" aria-label="메모로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>메모 관리</b><span></span></div><div class="mgsub" id="memoMgSub"></div><div class="mgl" id="memoMgList"></div><div class="ft">곡을 재생목록에서 빼도 메모는 남아 있어요 · 같은 파일을 다시 열면 메모가 다시 보여요</div></div>
 </aside>
 </div>
 
@@ -305,6 +307,25 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .it .rs .tag span{float:right;color:#8d96a3;font-weight:500;opacity:.7}.memo-p .it .rs:hover .tag span{opacity:1;color:#f2b134}
 .memo-p .it .rs .tag{font-size:10.5px;color:#f2b134;font-weight:700;padding-top:3px}
 .memo-p .it.rhonly p:empty{display:none}
+
+.memo-p{position:relative}
+.memo-p .mgbtn{align-self:stretch;flex:none;border:1.5px solid #2f3946;color:#cfcfd3;font-size:13px;font-weight:700;height:38px}
+.memo-p .mgbtn:hover{border-color:#f2b134;color:#f2b134}
+.memo-p .mg{position:absolute;inset:0;background:#0a0d12;display:flex;flex-direction:column;gap:12px;padding:16px 16px 18px;z-index:2}
+.memo-p .mg[hidden]{display:none}
+.memo-p .mg .mh{display:flex;align-items:center;gap:4px;justify-content:flex-start}.memo-p .mg .mh b{font-weight:800;font-size:15px;color:#cfcfd3}
+.memo-p .mg .mh button{width:32px;height:32px;display:grid;place-items:center;color:#e8e2d2}
+.memo-p .mg .mh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.memo-p .mgsub{font-size:12px;color:#9aa2ae;margin-top:-6px}
+.memo-p .mgl{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.memo-p .mgr{display:flex;align-items:center;gap:10px;background:#18202a;padding:10px 8px 10px 12px}
+.memo-p .mgr .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.memo-p .mgr .t b{font:600 13px 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e8e2d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-p .mgr .t span{font-size:11.5px;color:#9aa2ae}
+.memo-p .mgr .t i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 5px;margin-left:4px;border:1px solid currentColor}
+.memo-p .mgr .t i.cur{color:#f2b134}.memo-p .mgr .t i.gone{color:#8d96a3}
+.memo-p .mgr .del{flex:none;border:1.5px solid #3a4656;color:#e8e2d2;font-size:12px;font-weight:700;padding:6px 10px}
+.memo-p .mgr .del:hover{border-color:#e2552c;color:#ff8a66}
 .memo-p .empty{color:#8d96a3;font-size:13px;line-height:1.7;text-align:center;padding:24px 0}
 .memo-p .ft{font-size:11.5px;color:#8d96a3;line-height:1.5}
 .tool.memo-on{color:#f2b134!important}
@@ -801,7 +822,7 @@ function seek(x){if(!T)return;T.el.currentTime=clamp(x);draw()}
 /* ---------- memos (per song, kept in this browser) ---------- */
 var MEMO=recall('memo',{});   // var: showTrack may run before this line
 function memoOf(t){return t?(MEMO[t.key]||(MEMO[t.key]=[])):[]}
-function memoSaveAll(){for(const k in MEMO)if(!MEMO[k].length)delete MEMO[k];store('memo',MEMO)}
+function memoSaveAll(){for(const k in MEMO)if(!MEMO[k].length)delete MEMO[k];store('memo',MEMO);if(T&&MEMO[T.key]&&typeof MEMONAME!=='undefined'&&MEMONAME[T.key]!==(T.title||T.name)){MEMONAME[T.key]=T.title||T.name;store('memoName',MEMONAME)}}
 const memoOpen=()=>$('app').classList.contains('memo');
 function memoUI(){
   const tr=$('track');tr.querySelectorAll('.mmk').forEach(x=>x.remove());
@@ -960,6 +981,21 @@ function memoEdit(p){const i=+p.dataset.ed,L=memoOf(T),m=L[i];if(!m)return;
     memoUI()};
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
   ta.addEventListener('blur',()=>fin(true))}
+
+/* memo manager: every song that has memos, with a button to clear them all */
+var MEMONAME=recall('memoName',{});
+function memoName(k){const t=tracks.find(x=>x.key===k);if(t)return t.title||t.name;if(MEMONAME[k])return MEMONAME[k];
+  if(k.startsWith('yt:'))return 'YouTube '+k.slice(3);const m=k.match(/^abloop:(.*):\d+$/);return m?m[1].replace(/\.[^.]+$/,''):k}
+function memoMgUI(){const ks=Object.keys(MEMO).filter(k=>MEMO[k].length).sort((a,b)=>(T&&b===T.key)-(T&&a===T.key)||memoName(a).localeCompare(memoName(b)));
+  const n=ks.reduce((a,k)=>a+MEMO[k].length,0);
+  $('memoMgSub').textContent=ks.length?`곡 ${ks.length}개 · 메모 ${n}개`:'';
+  $('memoMgList').innerHTML=ks.length?ks.map(k=>{const L=MEMO[k],r=L.filter(m=>m.rh).length,cur=T&&T.key===k,inl=tracks.some(t=>t.key===k);
+    return `<div class="mgr"><span class="t"><b>${esc(memoName(k))}</b><span>메모 ${L.length}개${r?` · 리듬 ${r}개`:''}${cur?'<i class="cur">지금 곡</i>':inl?'':'<i class="gone">목록에 없음</i>'}</span></span><button class="del" data-mgd="${esc(k)}">전부 지우기</button></div>`}).join('')
+    :'<div class="empty">저장된 메모가 없어요</div>'}
+$('memoMgBtn').onclick=()=>{memoMgUI();$('memoMg').hidden=false};
+$('memoMgBack').onclick=()=>{$('memoMg').hidden=true;memoUI()};
+$('memoMgList').onclick=e=>{const b=e.target.closest('[data-mgd]');if(!b)return;const k=b.dataset.mgd,L=MEMO[k]||[],nm=memoName(k);
+  svAsk(`‘${nm}’ 메모를 전부 지울까요?`,`메모 ${L.length}개가 지워지고 되돌릴 수 없어요`,{ok:'전부 지우기',onOk:()=>{delete MEMO[k];delete MEMONAME[k];store('memoName',MEMONAME);if(T&&T.key===k&&rhEdit>=0)rhOpen(false);memoSaveAll();memoMgUI();memoUI();toast(`‘${nm}’ 메모를 지웠어요`)}})};
 if(recall('memoOpen',false))memoToggle(true);
 
 /* ---------- loop: start / end, each with its own cancel ----------
