@@ -1006,7 +1006,12 @@ function kpSave(){if(!T)return;const v=kpTa().map(t=>t.value.replace(/\n/g,' ').
   if(v&&typeof MEMONAME!=='undefined'&&MEMONAME[T.key]!==(T.title||T.name)){MEMONAME[T.key]=T.title||T.name;store('memoName',MEMONAME)}}
 $('kpIn').addEventListener('input',e=>{const t=e.target;if(t.value.includes('\n'))t.value=t.value.replace(/\n/g,' ');kpShow();clearTimeout(kpT);kpT=setTimeout(kpSave,400)});
 $('kpIn').addEventListener('keydown',e=>{const ta=kpTa(),i=ta.indexOf(e.target);if(i<0||e.isComposing)return;
-  if(e.key==='Enter'){e.preventDefault();if(i<2&&e.target.value.trim()){const n=ta[i+1];n.parentElement.classList.remove('off');n.focus()}else if(i===2)toast('키 포인트는 세 줄까지 적을 수 있어요')}
+  if(e.key==='Enter'){e.preventDefault();const t=e.target,pos=t.selectionStart,v=ta.map(x=>x.value);
+    if(i===2||v[2].trim()){toast('키 포인트는 세 줄까지 적을 수 있어요');return}
+    if(!t.value.trim())return;
+    v.splice(i+1,0,t.value.slice(t.selectionEnd).replace(/^\s+/,''));v[i]=t.value.slice(0,pos).replace(/\s+$/,'');v.length=3;   // split at the cursor; lines below move down
+    ta.forEach((x,k)=>x.value=v[k]||'');const n=ta[i+1];n.parentElement.classList.remove('off');kpShow();n.focus();n.setSelectionRange(0,0);
+    clearTimeout(kpT);kpT=setTimeout(kpSave,400)}
   else if(e.key==='Backspace'&&!e.target.value&&i>0){e.preventDefault();const p=ta[i-1];p.focus();p.setSelectionRange(p.value.length,p.value.length);kpShow()}
   else if(e.key==='ArrowUp'&&i>0&&e.target.selectionStart===0)ta[i-1].focus();
   else if(e.key==='ArrowDown'&&i<2&&!ta[i+1].parentElement.classList.contains('off'))ta[i+1].focus()});
