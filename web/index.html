@@ -151,6 +151,7 @@ html.th-lp .metro .presets .pre.on .tn{color:#10151c}
   <button class="tool" id="metroBtn"><svg class="i"><path d="M9 3h6l4 18H5zM12 17l5-11M8 14h8"/></svg>메트로놈</button>
   <button class="tool" id="repBtn"><svg class="i" id="repIco"></svg><span id="repLbl">반복 안 함</span></button>
   <button class="tool" id="slpBtn"><svg class="i"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="slpLbl">타이머</span></button>
+  <button class="tool" id="memoBtn" aria-label="메모" aria-expanded="false"><svg class="i"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6M9 7h3"/></svg>메모</button>
 
 </div>
 
@@ -213,6 +214,13 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
 .trk.add{color:var(--mint);font-weight:700;font-size:14px;padding:0 14px;border:2px dashed #3a3a3d;background:none}
 </style>
 <div class="plist" id="plist" aria-label="재생목록"></div>
+<aside class="memo-p" id="memoP" aria-label="메모">
+  <div class="mh"><b>메모</b><button id="memoX" aria-label="메모 닫기">×</button></div>
+  <div class="song" id="memoSong"></div>
+  <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><span>Enter 저장 · Shift+Enter 줄바꿈</span><button id="memoSave">저장</button></div></div>
+  <div class="list" id="memoList"></div>
+  <div class="ft">시간을 누르면 그 위치로 이동해요 · 메모는 곡마다 따로 저장돼요</div>
+</aside>
 </div>
 
 <style>
@@ -236,6 +244,37 @@ input[type=range]{width:100%;height:40px;accent-color:var(--mint)}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
 .sw input:checked{background:var(--mint)}.sw input:checked::after{transform:translateX(20px)}
 .hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+</style>
+<style>
+/* ---------- memos: notes tied to a moment of the song, in a panel on the right ---------- */
+.memo-p{display:none;flex-direction:column;gap:14px;padding:16px 16px 18px;background:#0a0d12;color:#e8e2d2;min-height:0}
+.app.memo .memo-p{display:flex}
+html.web .app.memo{grid-template-columns:300px minmax(0,1fr) 340px;grid-template-areas:"plist tools memo" "plist stage memo" "plist tl memo" "plist mix memo" "plist pad memo"}
+html.web .memo-p{grid-area:memo;border-left:1px solid #2a2a2c}
+html:not(.web) .memo-p{position:fixed;top:0;right:0;bottom:0;width:min(360px,100%);z-index:35;box-shadow:-10px 0 30px #000a}
+html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .app.memo .k{width:66px}html.web .app.memo .pad::before{margin:0 8px}
+.memo-p .mh{display:flex;align-items:center;justify-content:space-between}
+.memo-p .mh b{font-weight:800;font-size:15px;color:#cfcfd3}
+.memo-p .mh button{width:36px;height:36px;color:#8d96a3;font-size:22px}
+.memo-p .song{font:600 13px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f2b134;margin-top:-10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-p .in{background:#141a22;border:1.5px solid #f2b134;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.memo-p .ts{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 'Oswald',sans-serif;letter-spacing:.06em;padding:5px 8px;flex:none}
+.memo-p .in .ts{align-self:flex-start;background:#f2b134;color:#111}
+.memo-p .in textarea{background:transparent;border:0;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;height:64px;padding:0}
+.memo-p .in .row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#8d96a3}
+.memo-p .in .row button{background:#f2b134;color:#111;font-weight:700;font-size:13px;padding:7px 14px}
+.memo-p .list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.memo-p .it{display:grid;grid-template-columns:auto 1fr 28px;gap:10px;align-items:start;background:#18202a;padding:10px 6px 10px 10px}
+.memo-p .it .ts{background:#26303d;color:#f2b134;cursor:pointer}
+.memo-p .it .ts:hover{background:#33404f}
+.memo-p .it.now{outline:1.5px solid #f2b134;outline-offset:-1.5px}
+.memo-p .it p{margin:0;font-size:14px;line-height:1.55;color:#e8e2d2;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo-p .it .x{color:#6b7383;font-size:17px;line-height:24px}
+@media (hover:hover){.memo-p .it .x{visibility:hidden}.memo-p .it:hover .x{visibility:visible}.memo-p .it .x:hover{color:#fff}}
+.memo-p .empty{color:#8d96a3;font-size:13px;line-height:1.7;text-align:center;padding:24px 0}
+.memo-p .ft{font-size:11.5px;color:#8d96a3;line-height:1.5}
+.tool.memo-on{color:#f2b134!important}
+.mmk{position:absolute;top:-7px;width:8px;height:8px;margin-left:-4px;background:#f2b134;transform:rotate(45deg);pointer-events:none;z-index:3}
 </style>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="shSpd" role="dialog" aria-label="배속">
@@ -475,6 +514,7 @@ function removeTrack(i){
 }
 function showTrack(){
   for(const t of tracks){if(t.pic)t.pic.classList.toggle('cur',t===T);if(t.yt)t.yt.classList.toggle('cur',t===T)}
+  if(window.memoUI)memoUI();
   if(!T){stage.className='stage none';$('dur').textContent='00:00';document.title='PLAYER';render();draw();setIco();return}
   stage.className='stage '+(T.audio?'audio':'vid');
   $('ttl').textContent=T.title;$('sub').textContent=T.sub;$('dur').textContent=fmt(T.dur);
@@ -600,6 +640,40 @@ $('prevBtn').onclick=()=>go(-1);
 $('nextBtn').onclick=()=>go(1);
 $('stopBtn').onclick=()=>{if(!T)return;T.el.pause();seek(lo())};
 function seek(x){if(!T)return;T.el.currentTime=clamp(x);draw()}
+
+
+/* ---------- memos (per song, kept in this browser) ---------- */
+var MEMO=recall('memo',{});   // var: showTrack may run before this line
+function memoOf(t){return t?(MEMO[t.key]||(MEMO[t.key]=[])):[]}
+function memoSaveAll(){for(const k in MEMO)if(!MEMO[k].length)delete MEMO[k];store('memo',MEMO)}
+const memoOpen=()=>$('app').classList.contains('memo');
+function memoUI(){
+  const tr=$('track');tr.querySelectorAll('.mmk').forEach(x=>x.remove());
+  const L=memoOf(T);
+  if(T&&T.dur)L.forEach(m=>{const k=document.createElement('span');k.className='mmk';k.style.left=Math.min(100,m.t/T.dur*100)+'%';tr.appendChild(k)});
+  if(!memoOpen())return;
+  $('memoSong').textContent=T?T.title:'곡을 열면 메모를 남길 수 있어요';
+  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p>${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button></div>`).join('')
+    :'<div class="empty">'+(T?'아직 메모가 없어요<br>원하는 곳에서 멈추거나 재생하면서 적어 보세요':'')+'</div>';
+  memoTick(true);
+}
+let memoLast=-2;
+function memoTick(force){if(!memoOpen()||!T)return;const now=T.el.currentTime||0;$('memoTs').textContent='⏱ '+fmt(now);
+  const L=memoOf(T);let cur=-1;L.forEach((m,i)=>{if(m.t<=now+0.05)cur=i});
+  if(cur!==memoLast||force){memoLast=cur;$('memoList').querySelectorAll('.it').forEach(e=>e.classList.toggle('now',+e.dataset.i===cur))}}
+setInterval(memoTick,400);
+function memoToggle(on){on=on??!memoOpen();$('app').classList.toggle('memo',on);$('memoBtn').classList.toggle('memo-on',on);$('memoBtn').setAttribute('aria-expanded',on);
+  store('memoOpen',on);memoUI();if(on)setTimeout(()=>$('memoIn').focus(),50)}
+$('memoBtn').onclick=()=>memoToggle();$('memoX').onclick=()=>memoToggle(false);
+function memoAdd(){const x=$('memoIn').value.trim();if(!x)return;if(!T){toast('먼저 곡을 열어 주세요');return}
+  const t=Math.round((T.el.currentTime||0)*100)/100,L=memoOf(T);L.push({t,x});L.sort((a,b)=>a.t-b.t);memoSaveAll();
+  $('memoIn').value='';memoUI();toast('메모 '+fmt(t))}
+$('memoSave').onclick=memoAdd;
+$('memoIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();memoAdd()}});
+$('memoList').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');if(d){memoOf(T).splice(+d.dataset.del,1);memoSaveAll();memoUI();return}
+  const g=e.target.closest('[data-go]');if(g){const m=memoOf(T)[+g.dataset.go];if(m){seek(m.t);memoTick(true)}}});
+if(recall('memoOpen',false))memoToggle(true);
 
 /* ---------- loop: start / end, each with its own cancel ----------
    Position is checked every frame (not the ~4x/s timeupdate most players use),
@@ -731,6 +805,7 @@ $('fsBtn').onclick=async()=>{
   catch(e){try{(T.pic||T.el).webkitEnterFullscreen()}catch(_){toast('폰을 가로로 돌려 보세요')}}
 };
 document.addEventListener('keydown',e=>{
+  { const tg=e.target;if(tg&&(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&!['range','checkbox','radio','file','button'].includes(tg.type)))return; }   // typing: no shortcuts
   if(document.getElementById('metro')?.classList.contains('on')&&!document.documentElement.classList.contains('msheeton'))return;
   const k=e.key;
   if(document.documentElement.classList.contains('msheeton')&&(k==='m'||k==='M'||k===','||k==='.'||(k==='Escape'&&!openSheet)))return;
