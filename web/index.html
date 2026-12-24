@@ -273,6 +273,7 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .it p{cursor:text;border-radius:2px}.memo-p .it p:hover{background:#ffffff0a}
 .memo-p .it textarea.ed{grid-column:2;background:#0b0f14;border:1.5px solid #f2b134;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;padding:4px 6px;min-height:46px;width:100%;box-sizing:border-box}
 .memo-p .it p{margin:0;font-size:14px;line-height:1.55;color:#e8e2d2;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo-p .it .rhadd{grid-column:2;justify-self:start;border:1.5px solid #3a4656;color:#f2b134;font-size:12px;font-weight:700;padding:5px 9px;margin-top:-4px}.memo-p .it .rhadd:hover{border-color:#f2b134}
 .memo-p .it .x{color:#6b7383;font-size:17px;line-height:23px;height:23px;min-height:0;padding:0}
 @media (hover:hover){.memo-p .it .x{visibility:hidden}.memo-p .it:hover .x{visibility:visible}.memo-p .it .x:hover{color:#fff}}
 
@@ -949,9 +950,12 @@ $('memoList').addEventListener('pointerdown',e=>{const g=e.target.closest('[data
 /* tap a memo's text to fix it: Enter saves, Shift+Enter new line, Esc leaves it as it was; emptied = removed */
 function memoEdit(p){const i=+p.dataset.ed,L=memoOf(T),m=L[i];if(!m)return;
   const ta=document.createElement('textarea');ta.className='ed';ta.value=m.x;p.replaceWith(ta);
+  let done=false;
+  if(!m.rh){const rb=document.createElement('button');rb.className='rhadd';rb.textContent='♩ 리듬';ta.after(rb);
+    rb.addEventListener('pointerdown',e=>{e.preventDefault();done=true;$('memoIn').value=ta.value.trim();rhOpen(true,[],i);$('memoIn').focus()})}
   const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};fit();ta.addEventListener('input',fit);
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
-  let done=false;const fin=save=>{if(done)return;done=true;
+  const fin=save=>{if(done)return;done=true;
     if(save){const v=ta.value.trim();if(v||m.rh){if(v!==m.x){m.x=v;toast('메모를 고쳤어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
     memoUI()};
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
