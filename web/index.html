@@ -217,7 +217,7 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
 <aside class="memo-p" id="memoP" aria-label="메모">
   <div class="mh"><b>메모</b><button id="memoX" aria-label="메모 닫기">×</button></div>
   <div class="song" id="memoSong"></div>
-  <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><div class="rhed" id="rhEd" hidden><div class="rhv" id="rhView"></div><div class="feel" id="rhFeel" role="group" aria-label="박 나누기"><button data-n="3">셋잇단</button><button data-n="4">16분</button><button data-n="2">8분</button><span class="fx"><button id="rhRep" title="고른 박을 뒤로 복사">⧉ 뒤로 복사</button><button id="rhClr" title="마디 비우기">지우기</button></span></div><div class="beats" id="rhBeats"></div><div class="rhpre" id="rhPre"></div></div><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><button class="rtog" id="rhTog" aria-pressed="false">♩ 리듬</button><span id="memoHint">Enter 저장</span><button id="memoSave">저장</button></div></div>
+  <div class="in"><span class="ts" id="memoTs">⏱ 00:00</span><div class="rhed" id="rhEd" hidden><div class="rhv" id="rhView"></div><div class="feel" id="rhFeel" role="group" aria-label="박 나누기"><button data-n="3" title="셋잇단으로 나누기" aria-label="셋잇단">3</button><button data-n="4" title="16분으로 나누기" aria-label="16분">4</button><span class="fx"><button id="rhRep" title="고른 박을 뒤로 복사" aria-label="고른 박을 뒤로 복사">⧉</button><button id="rhClr" title="마디 비우기" aria-label="마디 비우기">⌫</button></span></div><div class="beats" id="rhBeats"></div><div class="rhpre" id="rhPre"></div></div><textarea id="memoIn" placeholder="지금 위치에 메모 남기기…" aria-label="메모 내용"></textarea><div class="row"><button class="rtog" id="rhTog" aria-pressed="false">♩ 리듬</button><span id="memoHint">Enter 저장</span><button id="memoSave">저장</button></div></div>
   <div class="list" id="memoList"></div>
   <div class="ft">시간을 누르면 그 위치로 이동해요 · 시간을 꾹 누르고 좌우로 끌면 살짝 옮겨요 · 글이나 리듬을 누르면 고칠 수 있어요 · Shift+Enter 줄바꿈 · 메모는 곡마다 따로 저장돼요</div>
 </aside>
@@ -273,7 +273,7 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .it p{cursor:text;border-radius:2px}.memo-p .it p:hover{background:#ffffff0a}
 .memo-p .it textarea.ed{grid-column:2;background:#0b0f14;border:1.5px solid #f2b134;outline:0;resize:none;color:#efe8d6;font:400 14px/1.55 inherit;padding:4px 6px;min-height:46px;width:100%;box-sizing:border-box}
 .memo-p .it p{margin:0;font-size:14px;line-height:1.55;color:#e8e2d2;white-space:pre-wrap;overflow-wrap:anywhere}
-.memo-p .it .x{color:#6b7383;font-size:17px;line-height:24px}
+.memo-p .it .x{color:#6b7383;font-size:17px;line-height:23px;height:23px;min-height:0;padding:0}
 @media (hover:hover){.memo-p .it .x{visibility:hidden}.memo-p .it:hover .x{visibility:visible}.memo-p .it .x:hover{color:#fff}}
 
 .memo-p .in .row .rtog{background:transparent;border:1.5px solid #3a4656;color:#f2b134;padding:5px 9px;font-size:12px;font-weight:700;flex:none}
@@ -283,12 +283,14 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .rhv{background:#0b0f14;border:1px solid #232b36;padding:4px 8px}
 .rhv svg,.memo-p .it .rs svg{display:block;width:100%;height:auto}
 .rhed .feel{display:flex;gap:4px;align-items:center}
-.rhed .feel button{border:1.5px solid #2f3946;padding:5px 9px;font-size:11.5px;font-weight:700;color:#cfcfd3}
+.rhed .feel button{border:1.5px solid #2f3946;padding:5px 9px;min-width:36px;font-family:'Oswald',sans-serif;font-size:13px!important;font-size:11.5px;font-weight:700;color:#cfcfd3}
 .rhed .feel button.on{border-color:#f2b134;color:#111;background:#f2b134}
 .rhed .feel .fx{margin-left:auto;display:flex;gap:4px}.rhed .feel .fx button{font-weight:500;color:#9aa2ae;padding:5px 7px}
 .rhed .beats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .rhed .bt{padding:3px;border:1.5px solid transparent;cursor:pointer}
-.rhed .bt.sel{border-color:#f2b134}
+.rhed .bt.sel{border-color:#f2b134}.rhed .bt.s2{grid-column:span 2}
+.rhed .feel button:disabled{opacity:.35}
+.rhed .rhpre button.wide svg{width:100%;height:35px}
 .rhed .cl{display:grid;gap:2px}.rhed .cl.n2{grid-template-columns:repeat(2,1fr)}.rhed .cl.n3{grid-template-columns:repeat(3,1fr)}.rhed .cl.n4{grid-template-columns:repeat(4,1fr)}
 .rhed .cl button{height:36px;background:#26303d;color:#7b8594;font:600 11px 'Oswald',sans-serif;padding:0;min-width:0}
 .rhed .cl button:first-child{background:#303c4b;color:#cfd5dd}
@@ -831,75 +833,90 @@ const RH=(()=>{
     let s=`<circle cx="${x}" cy="${Y-6}" r="2.3" fill="${c}"/><path d="M${x} ${Y-5} q4 1 6 -2 l-5 12" stroke="${c}" stroke-width="1.6" fill="none"/>`;
     if(d===3||d===4)s+=`<circle cx="${x-1}" cy="${Y}" r="2.3" fill="${c}"/><path d="M${x-1} ${Y+1} q4 1 5 -2" stroke="${c}" stroke-width="1.6" fill="none"/>`;
     if(d===9)s+=dot(x+9,c,Y-6);return s}
-  function svg(ev,{col='#efe8d6',cursor=false,sel=-1}={}){
+  function svg(ev,{col='#efe8d6',cursor=false,sel=-1,selW=1}={}){
     let s=`<line x1="0" y1="${Y}" x2="${W}" y2="${Y}" stroke="#6b7383"/><line x1="0.7" y1="${Y-12}" x2="0.7" y2="${Y+12}" stroke="#6b7383" stroke-width="1.4"/><line x1="${W-.7}" y1="${Y-12}" x2="${W-.7}" y2="${Y+12}" stroke="#6b7383" stroke-width="1.4"/>`;
-    if(sel>=0)s=`<rect x="${X(sel*12)-1}" y="2" width="${X(12)-X(0)}" height="56" fill="#f2b13418"/>`+s;
+    if(sel>=0)s=`<rect x="${X(sel*12)-1}" y="2" width="${(X(12)-X(0))*(selW||1)}" height="56" fill="#f2b13418"/>`+s;
     let t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o});
     for(const e of at){const x=X(e.t)+3;
+      if(e.r&&e.q){s+=e.d===8?rest(x+2,12,col):`<rect x="${x-1}" y="${Y-5}" width="12" height="5" fill="${col}"/>`;continue}
       if(e.r){s+=rest(e.d>=12?X(e.t+e.d/2):x,e.d,col);continue}
-      s+=head(x,col,e.d>=24);if(e.d<48)s+=stem(x,col);
+      s+=head(x,col,e.d>=24||e.q&&e.d>=16);if(e.d<48)s+=stem(x,col);
       if(e.d===9||e.d===18||e.d===36)s+=dot(x+10,col)}
     for(let b=0;b<4;b++){   // beams inside each beat
-      const n=at.filter(e=>!e.r&&[3,4,6,8,9].includes(e.d)&&e.t>=b*12&&e.t+e.d<=b*12+12),sx=e=>X(e.t)+3+4.7;
+      const n=at.filter(e=>!e.r&&!e.q&&[3,4,6,8,9].includes(e.d)&&e.t>=b*12&&e.t+e.d<=b*12+12),sx=e=>X(e.t)+3+4.7;
       if(n.length>=2){s+=`<rect x="${sx(n[0])-.75}" y="${Y-29.5}" width="${sx(n[n.length-1])-sx(n[0])+1.5}" height="4" fill="${col}"/>`;
         n.forEach((e,k)=>{if(e.d!==3)return;const nb=n[k+1],pb=n[k-1];
           if(nb&&nb.d===3)s+=`<rect x="${sx(e)-.75}" y="${Y-23}" width="${sx(nb)-sx(e)+1.5}" height="3.6" fill="${col}"/>`;
           else if(!(pb&&pb.d===3))s+=`<rect x="${nb?sx(e):sx(e)-7}" y="${Y-23}" width="7" height="3.6" fill="${col}"/>`})}
       else if(n.length===1&&n[0].d!==8){const x=sx(n[0]);s+=flag(x,Y-28,col);if(n[0].d===3)s+=flag(x,Y-22,col)}
       const inb=at.filter(e=>e.t>=b*12&&e.t<b*12+12),tr=inb.some(e=>e.d===4||e.d===8);
-      if(tr&&inb.some(e=>!e.r)){const a=X(b*12)+3,z=X(b*12+8)+8,m=(a+z)/2+2,beamed=!inb.some(e=>e.r);
+      if(tr&&!inb.some(e=>e.q)&&inb.some(e=>!e.r)){const a=X(b*12)+3,z=X(b*12+8)+8,m=(a+z)/2+2,beamed=!inb.some(e=>e.r);
         s+=`<text x="${m}" y="${Y-33}" font-size="10" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text>`;
         if(!beamed)s+=`<path d="M${a} ${Y-33}v-4H${m-6}M${m+6} ${Y-37}H${z}v4" stroke="${col}" stroke-width="1" fill="none"/>`}}
+    for(const g of qGroups(at)){if(!at.some(e=>e.q&&!e.r&&e.t>=g&&e.t<g+24))continue;const a=X(g)+3,z=X(g+16)+10,m=(a+z)/2;
+      s+=`<text x="${m}" y="${Y-33}" font-size="10" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text><path d="M${a} ${Y-33}v-4H${m-6}M${m+6} ${Y-37}H${z}v4" stroke="${col}" stroke-width="1" fill="none"/>`}
     if(cursor&&t<BAR)s+=`<rect x="${X(t)+1}" y="${Y-20}" width="2" height="32" fill="#f2b134"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></rect>`;
     return `<svg viewBox="0 0 ${W} 60" role="img" aria-label="리듬 1마디">${s}</svg>`}
-  function beatSvg(ev,col='currentColor'){const w=46,P=8,x=t=>P+t*(w-P*2)/12;let s='',t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o}),y=26;
+  function qGroups(at){const g=[];at.forEach(e=>{if(e.q&&(!g.length||e.t>=g[g.length-1]+24))g.push(e.t)});return g}
+  function beatSvg(ev,col='currentColor'){const tot=ev.reduce((a,e)=>a+e.d,0)||12,w=tot>12?70:46,P=8,x=t=>P+t*(w-P*2)/tot;let s='',t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o}),y=26;
     s+=`<line x1="2" y1="${y}" x2="${w-2}" y2="${y}" stroke="#4a5566"/>`;
     for(const e of at){const X0=x(e.t);
+      if(e.r&&e.q){s+=e.d===8?`<path transform="translate(${X0+2} ${y}) scale(1.2) translate(${-X0-2} ${-y})" d="M${X0+2} ${y-11} l4 5 l-3 4 l4 5 c-3-2-6 0-3 3 c-5-2-3-7 1-5 l-5-5 l3-4z" fill="${col}"/>`:`<rect x="${X0-2}" y="${y-4}" width="10" height="4" fill="${col}"/>`;continue}
       if(e.r){s+=e.d>=12?`<path transform="translate(${x(e.t+e.d/2)} ${y}) scale(1.35) translate(${-x(e.t+e.d/2)-1} ${-y})" d="M${x(e.t+e.d/2)} ${y-11} l4 5 l-3 4 l4 5 c-3-2-6 0-3 3 c-5-2-3-7 1-5 l-5-5 l3-4z" fill="${col}"/>`:`<circle cx="${X0+1}" cy="${y-6}" r="2" fill="${col}"/><path d="M${X0+1} ${y-5} q3 1 5 -2 l-4 10" stroke="${col}" stroke-width="1.4" fill="none"/>`+(e.d===3||e.d===4?`<circle cx="${X0}" cy="${y}" r="2" fill="${col}"/><path d="M${X0} ${y+1} q3 1 4 -2" stroke="${col}" stroke-width="1.4" fill="none"/>`:'');continue}
-      s+=`<ellipse cx="${X0}" cy="${y}" rx="4.4" ry="3.1" transform="rotate(-22 ${X0} ${y})" fill="${col}"/><line x1="${X0+3.8}" y1="${y-1}" x2="${X0+3.8}" y2="${y-21}" stroke="${col}" stroke-width="1.3"/>`;
+      s+=`<ellipse cx="${X0}" cy="${y}" rx="4.4" ry="3.1" transform="rotate(-22 ${X0} ${y})" ${e.q&&e.d>=16?`fill="none" stroke="${col}" stroke-width="1.4"`:`fill="${col}"`}/><line x1="${X0+3.8}" y1="${y-1}" x2="${X0+3.8}" y2="${y-21}" stroke="${col}" stroke-width="1.3"/>`;
       if(e.d===9)s+=`<circle cx="${X0+8}" cy="${y-1}" r="1.4" fill="${col}"/>`}
-    const n=at.filter(e=>!e.r&&[3,4,6,8,9].includes(e.d)),sx=e=>x(e.t)+3.8;
+    const n=at.filter(e=>!e.r&&!e.q&&[3,4,6,8,9].includes(e.d)),sx=e=>x(e.t)+3.8;
     if(n.length>=2){s+=`<rect x="${sx(n[0])-.6}" y="${y-22}" width="${sx(n[n.length-1])-sx(n[0])+1.2}" height="3.2" fill="${col}"/>`;
       n.forEach((e,k)=>{if(e.d!==3)return;const nb=n[k+1],pb=n[k-1];if(nb&&nb.d===3)s+=`<rect x="${sx(e)-.6}" y="${y-17}" width="${sx(nb)-sx(e)+1.2}" height="2.8" fill="${col}"/>`;else if(!(pb&&pb.d===3))s+=`<rect x="${nb?sx(e):sx(e)-6}" y="${y-17}" width="6" height="2.8" fill="${col}"/>`})}
     else if(n.length===1&&n[0].d!==8){const X1=sx(n[0]);s+=`<path d="M${X1} ${y-21} c1 4 7 5 6 11 c-1-3-3-5-6-6z" fill="${col}"/>`;if(n[0].d===3)s+=`<path d="M${X1} ${y-16} c1 4 7 5 6 11 c-1-3-3-5-6-6z" fill="${col}"/>`}
-    if(at.some(e=>e.d===4||e.d===8)&&at.some(e=>!e.r))s+=`<text x="${w/2+2}" y="5" font-size="7.5" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text>`;
+    if(at.some(e=>e.q)&&at.some(e=>!e.r))s+=`<path d="M${P} 5v-3H${w/2-5}M${w/2+5} 2H${w-P+3}v3" stroke="${col}" fill="none"/>`;
+    if(at.some(e=>e.q||e.d===4||e.d===8)&&at.some(e=>!e.r))s+=`<text x="${w/2+(at.some(e=>e.q)?0:2)}" y="5" font-size="7.5" font-weight="700" fill="${col}" text-anchor="middle" font-family="system-ui,sans-serif">3</text>`;
     return `<svg viewBox="0 -3 ${w} 35">${s}</svg>`}
   const used=ev=>ev.reduce((a,e)=>a+e.d,0);
   return{svg,beatSvg,used,BAR}})();
 /* editor: one bar = 4 beats; each beat is split in 3 (triplet), 4 (16ths) or 2 (8ths) cells; tap a cell to sound it, or pick a ready-made beat below */
-const RH_PRE={3:['x..','x.x','xxx','..x','xx.','.xx','x.x|','...'],4:['x...','x.x.','xxxx','x..x','x.xx','xx.x','..x.','....'],2:['x.','xx','.x','..']};
+const RH_PRE={6:['xxx','x.x','xx.','.xx','x..','...'],3:['x..','x.x','xxx','..x','xx.','.xx','x.x|','...'],4:['x...','x.x.','xxxx','x..x','x.xx','xx.x','..x.','....'],2:['x.','xx','.x','..']};
 let rhB=[],rhSel=0,rhOn=false,rhEdit=-1,rhEv=[];   // rhEdit: index of the saved memo being changed, -1 = new memo
-let rhFeel=recall('rhFeel',3);
+let rhFeel=recall('rhFeel',3);if(rhFeel!==3&&rhFeel!==4)rhFeel=3;
 const rhBeat=(n,str)=>({n,c:str?[...str].map(ch=>ch==='x'):Array(n).fill(false)});
 const rhStr=b=>b.c.map(x=>x?'x':'.').join('');
-function rhToEv(B){const ev=[];B.forEach(b=>{const u=12/b.n,c=b.c;let i=0;
-  if(!c[0]){let j=1;while(j<b.n&&!c[j])j++;ev.push({d:j*u,r:1});i=j}
-  while(i<b.n){let j=i+1;while(j<b.n&&!c[j])j++;ev.push({d:(j-i)*u});i=j}});
+function rhToEv(B){const ev=[];B.forEach(b=>{if(b.cont)return;const u=(b.s2?24:12)/b.n,c=b.c,q=b.s2?{q:1}:{};let i=0;
+  if(!c[0]){let j=1;while(j<b.n&&!c[j])j++;ev.push({d:j*u,r:1,...q});i=j}
+  while(i<b.n){let j=i+1;while(j<b.n&&!c[j])j++;ev.push({d:(j-i)*u,...q});i=j}});
   return ev}
+const rhS2=c=>({n:3,s2:1,c:typeof c==='string'?[...c].map(ch=>ch==='x'):c||[false,false,false]});
+const rhStart=i=>rhB[i]&&rhB[i].cont?i-1:i;
 function rhFromEv(ev){const B=[];let t=0;const at=ev.map(e=>{const o={...e,t};t+=e.d;return o});
-  for(let b=0;b<4;b++){const inb=at.filter(e=>e.t>=b*12&&e.t<b*12+12);
-    const n=inb.some(e=>e.d===4||e.d===8)?3:inb.some(e=>e.d===3||e.d===9)?4:inb.some(e=>e.d===6)?(rhFeel===3?2:rhFeel):rhFeel;
+  for(let b=0;b<4;b++){
+    if(at.some(e=>e.q&&e.t===b*12)){const x=rhS2();at.filter(e=>e.q&&e.t>=b*12&&e.t<b*12+24).forEach(e=>{if(!e.r){const k=Math.round((e.t-b*12)/8);if(k<3)x.c[k]=true}});B.push(x,{cont:1});b++;continue}
+    const inb=at.filter(e=>e.t>=b*12&&e.t<b*12+12);
+    const n=inb.some(e=>e.d===4||e.d===8)?3:inb.some(e=>e.d===3||e.d===9)?4:inb.some(e=>e.d===6)?4:rhFeel;
     const x=rhBeat(n);inb.forEach(e=>{if(!e.r){const k=Math.round((e.t-b*12)/(12/n));if(k<n)x.c[k]=true}});B.push(x)}
   return B}
 const RH_SYL={2:['','&'],3:['','·','&'],4:['','e','&','a']};
 function rhDraw(){rhEv=rhToEv(rhB);const cur=rhB[rhSel];
-  $('rhView').innerHTML=RH.svg(rhEv,{sel:rhSel});
-  $('rhFeel').querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===cur.n));
-  $('rhBeats').innerHTML=rhB.map((b,i)=>`<div class="bt${i===rhSel?' sel':''}" data-b="${i}"><div class="cl n${b.n}">${b.c.map((on,k)=>`<button class="${on?'on':''}" data-c="${k}" aria-pressed="${on}" aria-label="${i+1}박 ${k+1}번째 칸">${k?RH_SYL[b.n][k]:i+1}</button>`).join('')}</div></div>`).join('');
-  $('rhPre').innerHTML=RH_PRE[cur.n].filter(p=>!p.includes('|')).map(p=>`<button data-p="${p}" class="${rhStr(cur)===p?'on':''}" title="${rhSel+1}박에 넣기">${RH.beatSvg(rhToEv([rhBeat(cur.n,p)]))}</button>`).join('')}
+  const fk=cur.s2?6:cur.n;
+  $('rhView').innerHTML=RH.svg(rhEv,{sel:rhSel,selW:cur.s2?2:1});
+  $('rhFeel').querySelectorAll('[data-n]').forEach(b=>{b.classList.toggle('on',+b.dataset.n===fk);if(b.dataset.n==='6')b.disabled=rhSel===3&&!cur.s2});
+  $('rhBeats').innerHTML=rhB.map((b,i)=>b.cont?'':`<div class="bt${i===rhSel?' sel':''}${b.s2?' s2':''}" data-b="${i}"><div class="cl n${b.n}">${b.c.map((on,k)=>`<button class="${on?'on':''}" data-c="${k}" aria-pressed="${on}" aria-label="${i+1}박 ${k+1}번째 칸">${k?(b.s2?'3':RH_SYL[b.n][k]):(b.s2?`${i+1}–${i+2}`:i+1)}</button>`).join('')}</div></div>`).join('');
+  $('rhPre').innerHTML=RH_PRE[fk].filter(p=>!p.includes('|')).map(p=>`<button data-p="${p}" class="${rhStr(cur)===p?'on':''}${cur.s2?' wide':''}" title="${rhSel+1}박에 넣기">${RH.beatSvg(rhToEv([cur.s2?rhS2(p):rhBeat(cur.n,p)]))}</button>`).join('')}
 function rhOpen(on,ev=[],edit=-1){rhOn=on;rhEdit=on?edit:-1;rhSel=0;
   rhB=ev.length?rhFromEv(ev):[0,1,2,3].map(()=>rhBeat(rhFeel));
   $('rhEd').hidden=!on;$('rhTog').setAttribute('aria-pressed',on);$('memoSave').textContent=rhEdit>=0?'고치기':'저장';
   $('memoIn').placeholder=on?'리듬에 붙일 메모 (적지 않아도 돼요)':'지금 위치에 메모 남기기…';
   if(on)rhDraw();memoUI()}
 $('rhTog').onclick=()=>{if(rhOn&&rhEdit>=0)$('memoIn').value='';rhOpen(!rhOn)};
-$('rhBeats').onclick=e=>{const bt=e.target.closest('[data-b]');if(!bt)return;rhSel=+bt.dataset.b;
+$('rhBeats').onclick=e=>{const bt=e.target.closest('[data-b]');if(!bt)return;rhSel=rhStart(+bt.dataset.b);
   const c=e.target.closest('[data-c]');if(c){const x=rhB[rhSel].c;x[+c.dataset.c]=!x[+c.dataset.c]}rhDraw()};
-$('rhPre').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;rhB[rhSel]=rhBeat(rhB[rhSel].n,b.dataset.p);if(rhSel<3)rhSel++;rhDraw()};
+$('rhPre').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const s2=rhB[rhSel].s2;rhB[rhSel]=s2?rhS2(b.dataset.p):rhBeat(rhB[rhSel].n,b.dataset.p);const nx=rhSel+(s2?2:1);if(nx<4)rhSel=nx;rhDraw()};
 $('rhFeel').onclick=e=>{const b=e.target.closest('[data-n]');
+  if(b&&b.dataset.n==='6'){const o=rhB[rhSel];if(o.s2||rhSel===3)return;
+    if(rhB[rhSel+1].s2&&rhB[rhSel+2])rhB[rhSel+2]=rhBeat(rhFeel);
+    rhB[rhSel]=rhS2([!!o.c[0],false,false]);rhB[rhSel+1]={cont:1};rhDraw();return}
+  if(b&&rhB[rhSel].s2){const n=+b.dataset.n;rhB[rhSel]=rhBeat(n);rhB[rhSel+1]=rhBeat(n);if(rhB[rhSel+1]&&n)rhB[rhSel].c[0]=true;rhFeel=n;store('rhFeel',n);rhDraw();return}
   if(b){const n=+b.dataset.n,o=rhB[rhSel],x=rhBeat(n);o.c.forEach((on,k)=>{if(on){const j=Math.round(k*n/o.n);if(j<n)x.c[j]=true}});
-    rhB[rhSel]=x;rhB.forEach((y,i)=>{if(!y.c.some(Boolean))rhB[i]=rhBeat(n)});rhFeel=n;store('rhFeel',n);rhDraw();return}
-  if(e.target.closest('#rhRep')){for(let i=rhSel+1;i<4;i++)rhB[i]=rhBeat(rhB[rhSel].n,rhStr(rhB[rhSel]));rhDraw();return}
+    rhB[rhSel]=x;rhB.forEach((y,i)=>{if(!y.cont&&!y.s2&&!y.c.some(Boolean))rhB[i]=rhBeat(n)});rhFeel=n;store('rhFeel',n);rhDraw();return}
+  if(e.target.closest('#rhRep')){const o=rhB[rhSel];if(o.s2){if(rhSel===0){rhB[2]=rhS2(rhStr(o));rhB[3]={cont:1}}}else for(let i=rhSel+1;i<4;i++)rhB[i]=rhBeat(o.n,rhStr(o));rhDraw();return}
   if(e.target.closest('#rhClr')){rhB=[0,1,2,3].map(()=>rhBeat(rhFeel));rhSel=0;rhDraw()}};
 function memoAdd(){const x=$('memoIn').value.trim(),rh=rhOn&&rhEv.some(e=>!e.r)?rhEv.map(e=>({...e})):null;
   if(!x&&!rh){if(rhOn)toast('음표를 넣거나 메모를 적어 주세요');return}if(!T){toast('먼저 곡을 열어 주세요');return}
