@@ -1001,12 +1001,12 @@ function memoUI(){
   if(T&&T.dur)L.forEach(m=>{const k=document.createElement('span');k.className='mmk';k.style.left=Math.min(100,m.t/T.dur*100)+'%';tr.appendChild(k)});
   if(!memoOpen())return;
   $('memoSong').textContent=T?T.title:'곡을 열면 메모를 남길 수 있어요';
-  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it${m.rh&&!m.x?' rhonly':''}${typeof rhEdit!=='undefined'&&rhEdit===i?' editing':''}" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p data-ed="${i}" title="눌러서 고치기">${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button>${m.rh?`<div class="rs" data-rhe="${i}" title="눌러서 리듬 고치기"><div class="tag">♩ 리듬<span>✎ 고치기</span></div>${RH.svg(m.rh)}</div>`:''}</div>`).join('')
+  $('memoList').innerHTML=L.length?L.map((m,i)=>`<div class="it${m.rh&&!m.x?' rhonly':''}${typeof rhEdit!=='undefined'&&rhEdit===i?' editing':''}" data-i="${i}"><span class="ts" data-go="${i}" role="button" tabindex="0">${fmt(m.t)}</span><p data-ed="${i}" title="눌러서 수정">${esc(m.x)}</p><button class="x" data-del="${i}" aria-label="메모 지우기">×</button>${m.rh?`<div class="rs" data-rhe="${i}" title="눌러서 리듬 수정"><div class="tag">♩ 리듬<span>✎ 수정</span></div>${RH.svg(m.rh)}</div>`:''}</div>`).join('')
     :'<div class="empty">'+(T?'아직 메모가 없어요<br>원하는 곳에서 멈추거나 재생하면서 적어 보세요':'')+'</div>';
   memoTick(true);kpUI();
 }
 let memoLast=-2;
-function memoTick(force){if(!memoOpen()||!T)return;const now=T.el.currentTime||0;const em=typeof rhEdit!=='undefined'&&rhEdit>=0&&memoOf(T)[rhEdit];$('memoTs').textContent=em?'✎ '+fmt(em.t)+' 고치는 중':'⏱ '+fmt(now);
+function memoTick(force){if(!memoOpen()||!T)return;const now=T.el.currentTime||0;const em=typeof rhEdit!=='undefined'&&rhEdit>=0&&memoOf(T)[rhEdit];$('memoTs').textContent=em?'✎ '+fmt(em.t)+' 수정 중':'⏱ '+fmt(now);
   const L=memoOf(T);let cur=-1;L.forEach((m,i)=>{if(m.t<=now+0.05)cur=i});
   if(cur!==memoLast||force){memoLast=cur;$('memoList').querySelectorAll('.it').forEach(e=>e.classList.toggle('now',+e.dataset.i===cur))}}
 setInterval(memoTick,400);
@@ -1095,7 +1095,7 @@ function rhDraw(){rhEv=rhToEv(rhB);const cur=rhB[rhSel];
   $('rhPre').innerHTML=RH_PRE[fk].filter(p=>!p.includes('|')).map(p=>`<button data-p="${p}" class="${rhStr(cur)===p?'on':''}${cur.s2?' wide':''}" title="${rhSel+1}박에 넣기">${RH.beatSvg(rhToEv([cur.s2?rhS2(p):rhBeat(cur.n,p)]))}</button>`).join('')}
 function rhOpen(on,ev=[],edit=-1){rhOn=on;rhEdit=on?edit:-1;rhSel=0;
   rhB=ev.length?rhFromEv(ev):[0,1,2,3].map(()=>rhBeat(rhFeel));
-  $('rhEd').hidden=!on;$('rhTog').setAttribute('aria-pressed',on);$('memoSave').textContent=rhEdit>=0?'고치기':'저장';
+  $('rhEd').hidden=!on;$('rhTog').setAttribute('aria-pressed',on);$('memoSave').textContent=rhEdit>=0?'수정':'저장';
   $('memoIn').placeholder=on?'리듬에 붙일 메모 (적지 않아도 돼요)':'지금 위치에 메모 남기기…';
   if(on)rhDraw();memoUI()}
 $('rhTog').onclick=()=>{if(rhOn&&rhEdit>=0)$('memoIn').value='';rhOpen(!rhOn)};
@@ -1114,7 +1114,7 @@ $('rhFeel').onclick=e=>{const b=e.target.closest('[data-n]');
 function memoAdd(){const x=$('memoIn').value.trim(),rh=rhOn&&rhEv.some(e=>!e.r)?rhEv.map(e=>({...e})):null;
   if(!x&&!rh){if(rhOn)toast('음표를 넣거나 메모를 적어 주세요');return}if(!T){toast('먼저 곡을 열어 주세요');return}
   const L=memoOf(T);
-  if(rhOn&&rhEdit>=0&&L[rhEdit]){const m=L[rhEdit];m.x=x;if(rh)m.rh=rh;else delete m.rh;memoSaveAll();$('memoIn').value='';rhOpen(false);memoUI();toast('메모를 고쳤어요');return}
+  if(rhOn&&rhEdit>=0&&L[rhEdit]){const m=L[rhEdit];m.x=x;if(rh)m.rh=rh;else delete m.rh;memoSaveAll();$('memoIn').value='';rhOpen(false);memoUI();toast('메모를 수정했어요');return}
   const t=Math.round((T.el.currentTime||0)*100)/100,m={t,x};if(rh)m.rh=rh;L.push(m);L.sort((a,b)=>a.t-b.t);memoSaveAll();
   $('memoIn').value='';if(rhOn)rhOpen(false);memoUI();toast((rh?'리듬 ':'메모 ')+fmt(t))}
 $('memoSave').onclick=memoAdd;
@@ -1143,12 +1143,12 @@ $('memoList').addEventListener('pointerdown',e=>{const g=e.target.closest('[data
 function memoEdit(p){const i=+p.dataset.ed,L=memoOf(T),m=L[i];if(!m)return;
   const ta=document.createElement('textarea');ta.className='ed';ta.value=m.x;p.replaceWith(ta);
   let done=false;
-  if(!m.rh){const rb=document.createElement('button');rb.className='rhadd';rb.textContent='♩ 리듬';ta.after(rb);
-    rb.addEventListener('pointerdown',e=>{e.preventDefault();done=true;$('memoIn').value=ta.value.trim();rhOpen(true,[],i);$('memoIn').focus()})}
+  {const rb=document.createElement('button');rb.className='rhadd';rb.textContent=m.rh?'♩ 리듬 수정':'♩ 리듬';ta.after(rb);   // a memo with a rhythm can change it from here too
+    rb.addEventListener('pointerdown',e=>{e.preventDefault();done=true;$('memoIn').value=ta.value.trim();rhOpen(true,m.rh||[],i);$('memoIn').focus()})}
   const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};fit();ta.addEventListener('input',fit);
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
   const fin=save=>{if(done)return;done=true;
-    if(save){const v=ta.value.trim();if(v||m.rh){if(v!==m.x){m.x=v;toast('메모를 고쳤어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
+    if(save){const v=ta.value.trim();if(v||m.rh){if(v!==m.x){m.x=v;toast('메모를 수정했어요')}}else{L.splice(i,1);toast('메모를 지웠어요')}memoSaveAll()}
     memoUI()};
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});
   ta.addEventListener('blur',()=>fin(true))}
@@ -3082,5 +3082,16 @@ html.th-lp #cas{filter:grayscale(1) contrast(1.15)}
 }
 @media (hover:none){html.web .trk .rm{margin-left:auto}}
 </style>
+<script>
+/* keep the music going when the tab goes to the background: some browsers (e.g. Whale) pause media on a tab switch.
+   A pause that our own code didn't ask for, while the page is hidden, gets undone. */
+(()=>{const raw=HTMLMediaElement.prototype.pause;window.__rawPause=raw;
+  HTMLMediaElement.prototype.pause=function(){this._sp=Date.now();return raw.call(this)};
+  let touched=0;for(const x of['pointerdown','keydown'])addEventListener(x,()=>touched=Date.now(),true);
+  const watch=el=>{if(el._kp)return;el._kp=1;el.addEventListener('pause',()=>{const now=Date.now();
+    if(document.hidden&&!el.ended&&now-(el._sp||0)>400&&now-touched>400)setTimeout(()=>{if(el.paused&&document.hidden)el.play().catch(()=>{})},60)})};
+  const tick=()=>{const P=window.ABP;if(P&&P.tracks)for(const t of P.tracks){if(t.yt)continue;watch(t.el);if(t.stems&&t.stems.st)watch(t.stems.st)}};
+  setInterval(tick,500)})();
+</script>
 </body>
 </html>
