@@ -226,7 +226,7 @@ html.th-lp .trk .t span.m .ar{color:#cfc8b6}html.th-lp .trk .t span.m em.lp{colo
   <div class="ft">Shift+Enter 줄바꿈</div>
   <div class="kp" id="kpBox"><b>키 포인트</b><div class="kpl" id="kpIn"><div class="kpr"><textarea rows="1" data-k="0" aria-label="키 포인트 1번째 줄" placeholder="이 곡에서 꼭 기억할 것을 적어 두세요"></textarea></div><div class="kpr"><textarea rows="1" data-k="1" aria-label="키 포인트 2번째 줄"></textarea></div><div class="kpr"><textarea rows="1" data-k="2" aria-label="키 포인트 3번째 줄"></textarea></div></div></div>
   <button class="mgbtn" id="memoMgBtn">메모 관리</button>
-  <div class="mg" id="memoMg" hidden><div class="mh"><button id="memoMgBack" aria-label="메모로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>메모 관리</b><span></span></div><div class="mgsub" id="memoMgSub"></div><div class="mgl" id="memoMgList"></div><div class="ft">곡을 재생목록에서 빼도 메모는 남아 있어요 · 같은 파일을 다시 열면 메모가 다시 보여요</div></div>
+  <div class="mg" id="memoMg" hidden><div class="mh"><button id="memoMgBack" aria-label="메모로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>메모 관리</b><span></span></div><div class="mgsub" id="memoMgSub"></div><div class="mgl" id="memoMgList"></div><div class="mgbk"><b>다른 기기로 옮기기</b><p>저장한 재생목록(유튜브 링크 포함), 메모·리듬, 키 포인트, 할 일 기록을 파일 하나로 내보내고, 다른 기기에서 가져와요. 음악 파일은 들어가지 않아요.</p><div class="bt2"><button id="bkOut">내보내기</button><button id="bkIn">가져오기</button></div></div><div class="ft">곡을 재생목록에서 빼도 메모는 남아 있어요 · 같은 파일을 다시 열면 메모가 다시 보여요</div></div>
 </aside>
 </div>
 
@@ -340,6 +340,10 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 .memo-p .mgr .t i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 5px;margin-left:4px;border:1px solid currentColor}
 .memo-p .mgr .t i.cur{color:#f2b134}.memo-p .mgr .t i.gone{color:#8d96a3}
 .memo-p .mgr .del{flex:none;border:1.5px solid #3a4656;color:#e8e2d2;font-size:12px;font-weight:700;padding:6px 10px}
+.memo-p .mgbk{flex:none;border:1.5px solid #2f3946;background:#10161e;padding:12px;display:flex;flex-direction:column;gap:6px}
+.memo-p .mgbk b{font-size:13px;font-weight:800;color:#f2b134}.memo-p .mgbk p{margin:0;font-size:12px;line-height:1.5;color:#9aa2ae}
+.memo-p .mgbk .bt2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.memo-p .mgbk .bt2 button{height:38px;border:1.5px solid #3a4656;color:#e8e2d2;font-size:13px;font-weight:700}.memo-p .mgbk .bt2 button:hover{border-color:#f2b134;color:#f2b134}
 .memo-p .mgr .del:hover{border-color:#e2552c;color:#ff8a66}
 
 .webonly{display:none!important}html.web .webonly{display:flex!important}
@@ -1191,6 +1195,31 @@ $('memoMgBtn').onclick=()=>{memoMgUI();$('memoMg').hidden=false};
 $('memoMgBack').onclick=()=>{$('memoMg').hidden=true;memoUI()};
 $('memoMgList').onclick=e=>{const b=e.target.closest('[data-mgd]');if(!b)return;const k=b.dataset.mgd,L=MEMO[k]||[],nm=memoName(k);
   svAsk(`‘${nm}’ 메모를 전부 지울까요?`,`${[L.length?`메모 ${L.length}개`:'',KP[k]?'키 포인트':''].filter(Boolean).join('와 ')}가 지워지고 되돌릴 수 없어요`,{ok:'전부 지우기',onOk:()=>{delete MEMO[k];delete KP[k];store('kp',KP);delete MEMONAME[k];store('memoName',MEMONAME);if(T&&T.key===k&&rhEdit>=0)rhOpen(false);memoSaveAll();memoMgUI();memoUI();toast(`‘${nm}’ 메모를 지웠어요`)}})};
+
+/* ---------- backup: move saved playlists, memos, key points and to-dos to another device as one file ---------- */
+{const KEYS=['saved','memo','memoName','kp','todo'];
+ const read=k=>{try{return JSON.parse(localStorage.getItem('abloop.'+k)||'null')}catch(e){return null}};
+ $('bkOut').onclick=()=>{const data={app:'ab-loop-player',v:1,at:new Date().toISOString()};KEYS.forEach(k=>{const v=read(k);if(v!=null)data[k]=v});
+   const d=new Date(),nm=`player-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();
+   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+   const n=(data.saved||[]).length,m=Object.values(data.memo||{}).reduce((x,L)=>x+L.length,0);toast(`내보냈어요 · 재생목록 ${n}개 · 메모 ${m}개`)};
+ const fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json';fi.hidden=true;document.body.appendChild(fi);
+ $('bkIn').onclick=()=>fi.click();
+ fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){toast('백업 파일을 읽지 못했어요');return}
+   if(!d||d.app!=='ab-loop-player'){toast('이 플레이어의 백업 파일이 아니에요');return}
+   const pl=(d.saved||[]).length,mm=Object.values(d.memo||{}).reduce((x,L)=>x+(L||[]).length,0),kp=Object.keys(d.kp||{}).length,td=Object.keys(d.todo||{}).length;
+   svAsk('백업을 가져올까요?',`재생목록 ${pl}개 · 메모 ${mm}개 · 키 포인트 ${kp}곡 · 할 일 ${td}일 · 지금 이 기기의 기록은 지워지지 않고 합쳐져요`,{ok:'가져오기',onOk:()=>{
+     // saved playlists: add new ones, replace older copies of the same list
+     const L=SV.list();(d.saved||[]).forEach(x=>{if(!x||!x.id)return;const i=L.findIndex(y=>y.id===x.id);if(i<0)L.push(x);else if((x.at||0)>(L[i].at||0))L[i]=x});SV.save(L);
+     // memos: join per song, skipping ones already here (same time and text)
+     for(const k in d.memo||{}){const cur=MEMO[k]||(MEMO[k]=[]);(d.memo[k]||[]).forEach(m=>{if(!cur.some(c=>Math.abs(c.t-m.t)<.05&&(c.x||'')===(m.x||'')))cur.push(m)});cur.sort((a,b)=>a.t-b.t)}
+     memoSaveAll();
+     for(const k in d.memoName||{})if(!MEMONAME[k])MEMONAME[k]=d.memoName[k];store('memoName',MEMONAME);
+     for(const k in d.kp||{})if(!KP[k])KP[k]=d.kp[k];store('kp',KP);
+     for(const k in d.todo||{})if(!TODO[k])TODO[k]=d.todo[k];store('todo',TODO);
+     renderList();memoUI();if(typeof kpUI==='function')kpUI();if(typeof tdUI==='function'&&!tdBox.hidden)tdUI();if(!$('memoMg').hidden)memoMgUI();
+     toast('백업을 가져왔어요 · 같은 음악 파일을 열면 메모가 다시 이어져요')}})}}
 if(recall('memoOpen',false))memoToggle(true);
 
 /* ---------- loop: start / end, each with its own cancel ----------
