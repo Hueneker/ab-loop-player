@@ -344,13 +344,14 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 
 .webonly{display:none!important}html.web .webonly{display:flex!important}
 html.web #trBtn{margin-right:auto}
-html.web .tool.tdfold{width:30px;padding:0!important;justify-content:center;color:#6b7383;margin-right:auto}
+html.web .tool.tdfold{width:30px;padding:0!important;justify-content:center;color:#6b7383;margin-right:auto;margin-left:-14px}
+html.web .tools.tdopen #tdBtn{margin-left:-8px}
 html.web .tool.tdfold:hover{color:#f2b134;background:none}
 html.web .tdfold .ln{display:block;width:18px;height:3px;border-radius:2px;background:currentColor;transition:width .2s,height .2s}
-html.web .tools.tdopen .tool.tdfold{width:14px;margin:0 0 0 -12px;color:#f2b134}
+html.web .tools.tdopen .tool.tdfold{margin-right:0;color:#f2b134}   /* same spot and size open or folded, so it can be clicked again without moving the mouse */
 html.web .tools.tdopen .tdfold .ln{width:3px;height:20px}
 html.web .tools:not(.tdopen) #tdBtn,html.web .tools:not(.tdopen) #trBtn{display:none!important}
-html.web .tools.tdopen .tool.tdfold{margin-right:0}
+
 html.web .tool#tdBtn.on{color:#f2b134!important}
 .tdbox{flex:none;border-top:1px solid #2a2a2c;padding-top:4px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .tdbox[hidden]{display:none}
