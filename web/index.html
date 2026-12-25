@@ -146,6 +146,7 @@ html.th-lp .metro .presets .pre.on .tn{color:#10151c}
 .tool.hot{color:var(--mint)}
 </style>
 <div class="tools">
+  <button class="tool webonly tdfold" id="tdFold" aria-expanded="false" aria-label="할 일 · 기록 보기" title="할 일 · 기록 보기"><span class="ln"></span></button>
   <button class="tool webonly" id="tdBtn" aria-expanded="false"><svg class="i"><path d="M4 5h3v3H4zM4 11h3v3H4zM4 17h3v3H4z"/><path d="M10 6.5h10M10 12.5h10M10 18.5h7"/></svg>할 일</button>
   <button class="tool webonly" id="trBtn"><svg class="i"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/><path d="M8 13h2M12 13h2M16 13h1M8 16.5h2M12 16.5h2"/></svg>기록</button>
   <button class="tool" id="savedBtn" aria-label="저장된 분리 결과 관리"><svg class="i"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="svlf">저장 관리</span><span class="svls">저장</span></button>
@@ -343,6 +344,13 @@ html.web .app.memo .pad{gap:6px 0;padding-left:8px;padding-right:8px}html.web .a
 
 .webonly{display:none!important}html.web .webonly{display:flex!important}
 html.web #trBtn{margin-right:auto}
+html.web .tool.tdfold{width:30px;padding:0!important;justify-content:center;color:#6b7383;margin-right:auto}
+html.web .tool.tdfold:hover{color:#f2b134;background:none}
+html.web .tdfold .ln{display:block;width:18px;height:3px;border-radius:2px;background:currentColor;transition:width .2s,height .2s}
+html.web .tools.tdopen .tool.tdfold{width:14px;margin:0 0 0 -12px;color:#f2b134}
+html.web .tools.tdopen .tdfold .ln{width:3px;height:20px}
+html.web .tools:not(.tdopen) #tdBtn,html.web .tools:not(.tdopen) #trBtn{display:none!important}
+html.web .tools.tdopen .tool.tdfold{margin-right:0}
 html.web .tool#tdBtn.on{color:#f2b134!important}
 .tdbox{flex:none;border-top:1px solid #2a2a2c;padding-top:4px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .tdbox[hidden]{display:none}
@@ -869,6 +877,11 @@ tdBox.addEventListener('click',e=>{const c=e.target.closest('[data-tdc]');if(!c)
 function tdToggle(on){on=on??tdBox.hidden;tdBox.hidden=!on;$('tdBtn').classList.toggle('on',on);$('tdBtn').setAttribute('aria-expanded',on);store('tdOpen',on);
   if(on){renderList();tdUI();if(!tdStat(tdKey()).n)setTimeout(()=>tdBox.querySelector('[data-tdi="0"]').focus(),50)}}
 $('tdBtn').onclick=()=>tdToggle();
+/* the to-do and tracker buttons stay folded behind a small line until the user opens them once */
+function tdFold(open){document.querySelector('.tools').classList.toggle('tdopen',open);$('tdFold').setAttribute('aria-expanded',open);$('tdFold').title=open?'할 일 · 기록 접기':'할 일 · 기록 보기';$('tdFold').setAttribute('aria-label',$('tdFold').title);store('tdShow',open);
+  if(!open){if(!tdBox.hidden)tdToggle(false);if(!$('tkr').hidden)tkClose()}}
+$('tdFold').onclick=()=>tdFold(!document.querySelector('.tools').classList.contains('tdopen'));
+tdFold(!!recall('tdShow',false));
 setInterval(()=>{if(tdKey()!==tdToday&&!tdBox.hidden)tdUI()},60000);
 
 /* tracker: a month of days, each with how many of its to-dos got done */
@@ -892,7 +905,7 @@ $('tkNext').onclick=()=>{tkM=tkM[1]<11?[tkM[0],tkM[1]+1]:[tkM[0]+1,0];tkUI()};
 $('tkX').onclick=tkClose;$('tkr').onclick=e=>{if(e.target.id==='tkr')tkClose()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tkr').hidden){e.stopPropagation();tkClose()}},true);
 $('trBtn').onclick=tkOpen;
-if(recall('tdOpen',false))tdToggle(true);
+if(recall('tdOpen',false)&&recall('tdShow',false))tdToggle(true);
 /* ---------- saved playlists: drag a row to change their order (mouse: press and drag · touch: hold, then drag) ---------- */
 (()=>{const L=$('plist');let d=null;
   const rows=()=>[...L.querySelectorAll('.svr')];
