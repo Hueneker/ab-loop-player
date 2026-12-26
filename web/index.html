@@ -402,7 +402,8 @@ html.web .plist::before{display:none!important}
 html.web .plh{display:flex;align-items:center;gap:6px;padding:4px 2px 8px 6px;flex:none}
 html.web .plh b{font-weight:800;font-size:15px;color:#cfcfd3}
 .svbtn{width:34px;height:34px;border:1.5px solid #3a4656;display:grid;place-items:center;color:#f2b134;flex:none}
-.plh .sp{flex:1}
+.plh .sp{flex:1}.plh .tt{display:flex;flex-direction:column;min-width:0;gap:1px}.plh .tt .lk{font-size:11px;color:#f2b134;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.plh .tt .lk:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#f2b134;margin-right:5px;vertical-align:1px}
+.svr.lnk{outline:1.5px solid #f2b13466;outline-offset:-1.5px}.svr .t span em{font-style:normal;color:#f2b134;font-weight:700}
 .svbtn:hover{border-color:#f2b134;background:#f2b13414}
 .svbtn svg,.svd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.web .svbox{margin-top:auto;flex:none;display:flex;flex-direction:column;gap:6px;border-top:1px solid #2a2a2c;padding-top:4px}
@@ -725,6 +726,7 @@ function plSaveNow(){
   const items=tracks.map(t=>t.yt?{yt:t.ytid,title:t.title,sub:t.sub,a:t.a,b:t.b}:{k:t.key,name:t.name,type:t.type,a:t.a,b:t.b});
   const cur=T?tracks.indexOf(T):-1,time=T?T.el.currentTime||0:0;
   try{localStorage.setItem('abloop.playlist',JSON.stringify({v:1,items,cur,time}))}catch(e){}
+  if(typeof svAuto==='function')svAuto();
   const keep=new Set(tracks.filter(t=>!t.yt).map(t=>t.key));SV.list().forEach(l=>l.items.forEach(it=>{if(it.k)keep.add(it.k)}));   // saved lists keep their songs too
   PL.keys().then(ks=>ks.forEach(k=>{if(!keep.has(k))PL.del(k).catch(()=>{})})).catch(()=>{});
 }
@@ -772,10 +774,18 @@ const itemOfTrack=t=>t.yt?{yt:t.ytid,title:t.title,sub:t.sub,a:t.a,b:t.b}:{k:t.k
 const svDate=at=>{const d=new Date(at),n=new Date();return d.toDateString()===n.toDateString()?'오늘':`${d.getMonth()+1}월 ${d.getDate()}일`};
 const svSong=it=>{if(it.title)return{t:it.title,a:it.sub||''};const b=(it.name||'곡').replace(/\.[^.]+$/,''),i=b.indexOf(' - ');return i>0?{t:b.slice(i+3),a:b.slice(0,i)}:{t:b,a:''}};
 const SVICON='<span class="svic" aria-hidden="true"><i></i><i></i><b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" opacity=".6"/></svg></b></span>';
-function svHead(){return '<div class="plh"><b>재생목록</b><span class="sp"></span><button class="svbtn" id="svNew" aria-label="재생목록 비우기" title="재생목록 비우기"><svg viewBox="0 0 24 24"><g transform="rotate(-25 14 11)"><path d="M14 1V9"/><path d="M11 9h6v2.2h-6z"/><path d="M11.3 11.2L8 19.5M12.6 11.2l-2 9M14 11.2v9M15.4 11.2l2 9M16.7 11.2l3.3 8.3"/></g><path d="M2 21.5h5M3.5 18.5h3" opacity=".6"/></svg></button><button class="svbtn" id="svSave" aria-label="지금 목록 저장" title="지금 목록 저장"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 11.5h13M3 17h8"/><path d="M18 14v7M14.5 17.5h7"/></svg></button></div>'}
+/* once a list is saved (or a saved list is opened), changes to the on-screen list are saved into it by themselves */
+var svLink=recall('svLink',null);
+function svSetLink(id){svLink=id;store('svLink',id)}
+function svAuto(){if(restoring||!plReady)return;
+  let x=svLink&&SV.find(svLink);if(svLink&&!x)svSetLink(null);
+  const items=tracks.map(itemOfTrack);
+  if(!x)return;
+  if(JSON.stringify(items)!==JSON.stringify(x.items)){x.items=items;x.at=Date.now();SV.put(x);renderList()}}
+function svHead(){const L=svLink&&SV.find(svLink);return '<div class="plh"><div class="tt"><b>재생목록</b>'+(L?`<span class="lk" title="곡을 넣고 빼면 이 목록에 저절로 저장돼요">${esc(L.name)} · 자동 저장</span>`:'')+'</div><span class="sp"></span><button class="svbtn" id="svNew" aria-label="재생목록 비우기" title="재생목록 비우기"><svg viewBox="0 0 24 24"><g transform="rotate(-25 14 11)"><path d="M14 1V9"/><path d="M11 9h6v2.2h-6z"/><path d="M11.3 11.2L8 19.5M12.6 11.2l-2 9M14 11.2v9M15.4 11.2l2 9M16.7 11.2l3.3 8.3"/></g><path d="M2 21.5h5M3.5 18.5h3" opacity=".6"/></svg></button><button class="svbtn" id="svSave" aria-label="지금 목록 저장" title="지금 목록 저장"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 11.5h13M3 17h8"/><path d="M18 14v7M14.5 17.5h7"/></svg></button></div>'}
 function svBox(){const l=SV.list(),o=svOpen&&SV.find(svOpen);
   return `<div class="svbox${svShut?' shut':''}${o?' open':''}"><button class="svh" id="svToggle" aria-expanded="${!svShut}"><b>저장한 재생목록</b><span class="r"><span>${l.length}개</span><i>▾</i></span></button>`+
-    (l.length?l.map(x=>`<div class="svr${o&&o.id===x.id?' on':''}" data-svo="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${!!(o&&o.id===x.id)}">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx ed" data-svn="${esc(x.id)}" aria-label="${esc(x.name)} 이름 바꾸기" title="이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`+(o&&o.id===x.id?svBody(x):'')).join('')
+    (l.length?l.map(x=>`<div class="svr${o&&o.id===x.id?' on':''}${svLink===x.id?' lnk':''}" data-svo="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${!!(o&&o.id===x.id)}">${SVICON}<span class="t"><b>${esc(x.name)}</b><span>${svLink===x.id?'<em>지금 목록</em> · ':''}${x.items.length}곡 · ${svDate(x.at)}</span></span><span class="gt">›</span><button class="xx ed" data-svn="${esc(x.id)}" aria-label="${esc(x.name)} 이름 바꾸기" title="이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="xx" data-svd="${esc(x.id)}" aria-label="${esc(x.name)} 지우기">×</button></div>`+(o&&o.id===x.id?svBody(x):'')).join('')
       :'<div class="svempty">위의 아이콘으로 지금 목록을 저장해 보세요</div>')+'</div>'}
 function svBody(x){return `<div class="svbody"><button class="svplay" id="svPlay"${x.items.length?'':' disabled'}>▶ 이 목록 재생</button>`+
    x.items.map((it,i)=>{const g=svSong(it);return `<div class="svs"><span class="n">${i+1}</span><span class="t"><b>${esc(g.t)}</b>${g.a?`<span>${esc(g.a)}</span>`:''}</span><button class="xx" data-svx="${i}" aria-label="이 목록에서 빼기">×</button></div>`}).join('')+
@@ -801,20 +811,21 @@ function svSaveNow(){
   const items=tracks.map(itemOfTrack),d=new Date(),l=SV.list(),names=new Set(l.map(x=>x.name));
   let base=`${d.getMonth()+1}월 ${d.getDate()}일 연습`,name=base,k=2;while(names.has(name))name=base+' '+k++;
   svAsk('지금 목록 저장',`${items.length}곡 · 각 곡의 반복 구간도 함께 저장돼요`,{value:name,chips:l,
-    onOk:v=>{SV.put({id:'s'+Date.now().toString(36),name:v,items,at:Date.now()});renderList();toast(`‘${v}’ 저장했어요`)},
-    onChip:id=>{const x=SV.find(id);if(!x)return;svAsk(`‘${x.name}’에 덮어쓸까요?`,'원래 들어 있던 곡 목록은 지금 목록으로 바뀌어요',{ok:'덮어쓰기',onOk:()=>{x.items=items;x.at=Date.now();SV.put(x);renderList();toast(`‘${x.name}’에 덮어썼어요`)}})}});
+    onOk:v=>{const id='s'+Date.now().toString(36);SV.put({id,name:v,items,at:Date.now()});svSetLink(id);renderList();toast(`‘${v}’ 저장했어요`)},
+    onChip:id=>{const x=SV.find(id);if(!x)return;svAsk(`‘${x.name}’에 덮어쓸까요?`,'원래 들어 있던 곡 목록은 지금 목록으로 바뀌어요',{ok:'덮어쓰기',onOk:()=>{x.items=items;x.at=Date.now();SV.put(x);svSetLink(x.id);renderList();toast(`‘${x.name}’에 덮어썼어요`)}})}});
 }
 async function svPlay(){const x=SV.find(svOpen);if(!x||!x.items.length)return;
-  while(tracks.length)removeTrack(tracks.length-1);
+  svSetLink(null);while(tracks.length)removeTrack(tracks.length-1);
   svOpen=null;const lost=await loadItems(x.items);
+  if(!lost)svSetLink(x.id);   // a list with songs missing on this device isn't auto-saved, or they'd drop out of it
   if(tracks.length)select(0,true);renderList();
-  toast(lost?`‘${x.name}’ 재생 · ${lost}곡은 이 브라우저에 파일이 없어서 뺐어요`:`‘${x.name}’ 재생`)}
+  toast(lost?`‘${x.name}’ 재생 · ${lost}곡은 이 브라우저에 파일이 없어서 뺐어요 · 이 목록은 자동 저장하지 않아요`:`‘${x.name}’ 재생`)}
 const svFile=document.createElement('input');svFile.type='file';svFile.multiple=true;svFile.accept='video/*,audio/*';svFile.hidden=true;document.body.appendChild(svFile);
 svFile.onchange=async()=>{const x=SV.find(svOpen),fs=[...svFile.files];svFile.value='';if(!x||!fs.length)return;
   let n=0;for(const f of fs){const k='abloop:'+f.name+':'+f.size;try{await PL.put(k,f)}catch(e){plFull();continue}x.items.push({k,name:f.name,type:f.type,a:null,b:null});n++}
   x.at=Date.now();SV.put(x);renderList();toast(`‘${x.name}’에 ${n}곡 담았어요`)};
 /* new playlist: empty the queue and start over (offer to save the current one first) */
-function svClear(){while(tracks.length)removeTrack(tracks.length-1);svOpen=null;renderList();toast('재생목록을 비웠어요')}
+function svClear(){svSetLink(null);while(tracks.length)removeTrack(tracks.length-1);svOpen=null;renderList();toast('재생목록을 비웠어요')}
 function svNewList(){if(!tracks.length){toast('이미 빈 목록이에요');return}
   svAsk('재생목록을 비울까요?',`지금 목록의 ${tracks.length}곡이 모두 빠져요 · 저장한 재생목록은 그대로예요`,{ok:'비우기',onOk:svClear})}
 function svClick(e){
@@ -822,7 +833,7 @@ function svClick(e){
   if(q('#svSave')){svSaveNow();return true}
   if(q('#svNew')){svNewList();return true}
   if(q('#svToggle')){svShut=!svShut;store('svShut',svShut);renderList();return true}
-  const d=q('[data-svd]');if(d){const x=SV.find(d.dataset.svd);if(x)svAsk(`‘${x.name}’을 지울까요?`,'곡 파일은 그대로 남아요',{ok:'지우기',onOk:()=>{SV.del(x.id);renderList();toast('재생목록을 지웠어요')}});return true}
+  const d=q('[data-svd]');if(d){const x=SV.find(d.dataset.svd);if(x)svAsk(`‘${x.name}’을 지울까요?`,'곡 파일은 그대로 남아요',{ok:'지우기',onOk:()=>{if(svLink===x.id)svSetLink(null);SV.del(x.id);renderList();toast('재생목록을 지웠어요')}});return true}
   const rn=q('[data-svn]');if(rn){const x=SV.find(rn.dataset.svn);if(x)svAsk('재생목록 이름 바꾸기',`${x.items.length}곡 · ${svDate(x.at)}`,{value:x.name,ok:'바꾸기',onOk:v=>{if(v!==x.name){const old=x.name;x.name=v;SV.put(x);renderList();toast(`‘${old}’ → ‘${v}’`)}}});return true}
   const o=q('[data-svo]');if(o){svOpen=svOpen===o.dataset.svo?null:o.dataset.svo;renderList();if(svOpen)setTimeout(()=>{const b=document.querySelector('.svbox .svbody');b&&b.scrollIntoView({block:'nearest'})},0);return true}
   if(q('#svBack')){svOpen=null;renderList();return true}
